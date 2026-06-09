@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DECI — Cryptography Games 🎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   DECI DESIGN SYSTEM
+   White background · Orange accent · Navy blue
+══════════════════════════════════════════ */
+:root {
+  --orange:    #E8501A;
+  --navy:      #1B3A6B;
+  --navy-mid:  #2456A4;
+  --bg:        #FFFFFF;
+  --bg-light:  #F2F6FC;
+  --border:    #D0DCF0;
+  --gray:      #6B7A9A;
+  --green:     #1AAE6F;
+  --red:       #E03B3B;
+  --yellow:    #F4C430;
+  --purple:    #7C3AED;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg-light);
+  color: var(--navy);
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+.site-header {
+  background: var(--navy);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(27,58,107,0.18);
+}
+.header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 62px;
+}
+.header-logo {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--orange);
+  letter-spacing: 2px;
+}
+.header-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.75);
+}
+.header-badge {
+  background: var(--orange);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 50px;
+  letter-spacing: 1px;
+}
+
+/* ─── PAGE LAYOUT ─── */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+
+/* ─── HERO ─── */
+.hero {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+  border-radius: 18px;
+  padding: 44px 48px;
+  margin-bottom: 36px;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 80% 50%, rgba(232,80,26,0.18) 0%, transparent 70%);
+}
+.hero-content { position: relative; z-index: 1; }
+.hero-tag {
+  display: inline-block;
+  background: var(--orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 5px 16px;
+  border-radius: 50px;
+  margin-bottom: 18px;
+}
+.hero h1 {
+  font-size: 40px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+  margin-bottom: 14px;
+}
+.hero h1 span { color: var(--yellow); }
+.hero p {
+  font-size: 16px;
+  color: rgba(255,255,255,0.72);
+  max-width: 540px;
+  margin: 0 auto 22px;
+  line-height: 1.65;
+}
+.hero-emojis { font-size: 44px; margin-bottom: 10px; display: block; }
+.hero-pills {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.hero-pill {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.85);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 50px;
+}
+
+/* ─── GAME TABS ─── */
+.tab-bar {
+  display: flex;
+  gap: 0;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 28px;
+  box-shadow: 0 2px 12px rgba(27,58,107,0.06);
+}
+.tab-btn {
+  flex: 1;
+  padding: 16px 12px;
+  border: none;
+  background: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray);
+  cursor: pointer;
+  transition: all 0.2s;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.tab-btn:last-child { border-right: none; }
+.tab-btn .tab-icon { font-size: 24px; }
+.tab-btn .tab-label { font-size: 12px; }
+.tab-btn:hover { background: rgba(232,80,26,0.04); color: var(--orange); }
+.tab-btn.active {
+  background: var(--orange);
+  color: #fff;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─── GAME CARD ─── */
+.game-card {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(27,58,107,0.08);
+}
+.game-card-header {
+  background: var(--orange);
+  padding: 18px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.game-card-header .gc-icon { font-size: 32px; }
+.game-card-header h2 { font-size: 20px; font-weight: 900; color: #fff; }
+.game-card-header p { font-size: 13px; color: rgba(255,255,255,0.78); margin-top: 2px; }
+.game-card-body { padding: 28px 32px; }
+
+/* ─── PROGRESS BAR ─── */
+.progress-wrap { margin-bottom: 20px; }
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray);
+  margin-bottom: 6px;
+}
+.progress-bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--orange), #f08040);
+  border-radius: 4px;
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+}
+
+/* ─── SCORE ROW ─── */
+.score-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.score-box {
+  flex: 1;
+  min-width: 90px;
+  background: var(--bg-light);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.score-box .sv { font-size: 24px; font-weight: 900; color: var(--navy); }
+.score-box .sl { font-size: 11px; color: var(--gray); font-weight: 600; margin-top: 2px; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--orange);
+  border: none;
+  color: #fff;
+  padding: 13px 28px;
+  border-radius: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  justify-content: center;
+}
+.btn:hover { background: #c94015; transform: translateY(-1px); }
+.btn.btn-navy { background: var(--navy); }
+.btn.btn-navy:hover { background: #142d54; }
+.btn.btn-green { background: var(--green); }
+.btn.btn-green:hover { background: #178a59; }
+.btn.btn-sm { padding: 9px 18px; font-size: 13px; width: auto; border-radius: 8px; }
+
+/* ─── FEEDBACK BANNER ─── */
+.feedback {
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  display: none;
+  margin-top: 14px;
+  line-height: 1.5;
+}
+.feedback.show { display: block; }
+.feedback.success { background: rgba(26,174,111,0.1); border: 2px solid var(--green); color: var(--green); }
+.feedback.error   { background: rgba(224,59,59,0.08); border: 2px solid var(--red);   color: var(--red); }
+
+/* ─── HIGHLIGHT BOXES ─── */
+.info-box {
+  background: var(--bg-light);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gray);
+}
+.info-box strong { color: var(--navy); }
+.info-box.orange { border-left: 4px solid var(--orange); }
+.info-box.green  { border-left: 4px solid var(--green); background: rgba(26,174,111,0.04); }
+
+/* ══════════════════════════════════════
+   GAME 1 — CAESAR CIPHER BREAKER
+══════════════════════════════════════ */
+.cipher-display {
+  background: var(--navy);
+  border-radius: 14px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.cd-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.5); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.cd-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--yellow);
+  letter-spacing: 8px;
+  word-break: break-all;
+}
+.cd-hint { font-size: 13px; color: rgba(255,255,255,0.45); margin-top: 10px; }
+
+.shift-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.shift-btn {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--navy);
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.shift-btn:hover { border-color: var(--orange); color: var(--orange); transform: scale(1.1); }
+.shift-info { text-align: center; }
+.shift-info .si-label { font-size: 11px; font-weight: 700; color: var(--gray); letter-spacing: 1px; margin-bottom: 4px; }
+.shift-val {
+  background: var(--orange);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  padding: 6px 22px;
+  border-radius: 8px;
+  min-width: 70px;
+  display: inline-block;
+  text-align: center;
+}
+
+.decoded-box {
+  background: rgba(26,174,111,0.06);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  text-align: center;
+  margin-bottom: 18px;
+  min-height: 70px;
+  transition: border-color 0.3s;
+}
+.decoded-box.found { border-color: var(--green); background: rgba(26,174,111,0.08); }
+.decoded-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 5px;
+}
+.decoded-sub { font-size: 13px; color: var(--gray); margin-top: 6px; }
+
+.challenge-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.chal-pill {
+  background: var(--bg-light);
+  border: 1.5px solid var(--border);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+}
+.chal-pill:hover { border-color: var(--orange); color: var(--orange); }
+.chal-pill.active { border-color: var(--orange); background: rgba(232,80,26,0.06); color: var(--orange); }
+
+.alphabet-map {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 3px;
+  margin: 12px 0;
+}
+.alpha-cell {
+  background: var(--bg-light);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 2px;
+  text-align: center;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.alpha-cell .orig { color: var(--gray); font-size: 9px; }
+.alpha-cell .shifted { color: var(--orange); font-weight: 700; }
+
+/* ══════════════════════════════════════
+   GAME 2 — CONCEPT MATCH
+══════════════════════════════════════ */
+.match-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+.match-col-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--orange);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.match-col-title.right { color: var(--navy); }
+.match-cards { display: flex; flex-direction: column; gap: 8px; }
+.match-card {
+  background: var(--bg-light);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+.match-card:hover { border-color: var(--orange); background: rgba(232,80,26,0.04); transform: scale(1.01); }
+.match-card.selected { border-color: var(--orange); background: rgba(232,80,26,0.08); box-shadow: 0 0 0 2px rgba(232,80,26,0.2); }
+.match-card.matched {
+  border-color: var(--green);
+  background: rgba(26,174,111,0.08);
+  cursor: default;
+  pointer-events: none;
+}
+.match-card.matched .mc-icon { filter: none; }
+.match-card.wrong { animation: shake 0.4s; border-color: var(--red); background: rgba(224,59,59,0.06); }
+.mc-icon { font-size: 22px; flex-shrink: 0; }
+.mc-label { font-size: 13px; font-weight: 700; color: var(--navy); line-height: 1.4; }
+.mc-def { font-size: 12px; color: var(--gray); line-height: 1.4; }
+
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-8px)}
+  50%{transform:translateX(8px)}
+  75%{transform:translateX(-4px)}
+}
+
+.match-result {
+  text-align: center;
+  padding: 20px;
+  background: var(--bg-light);
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  display: none;
+}
+.match-result.show { display: block; }
+.match-result .big-score { font-size: 48px; font-weight: 900; color: var(--navy); }
+.match-result .star-row { font-size: 32px; margin: 8px 0; }
+
+/* ══════════════════════════════════════
+   GAME 3 — TRUE OR FALSE
+══════════════════════════════════════ */
+.tof-question-card {
+  background: var(--bg-light);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  text-align: center;
+  margin-bottom: 20px;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: border-color 0.3s;
+}
+.tof-emoji { font-size: 52px; }
+.tof-q-text { font-size: 19px; font-weight: 800; color: var(--navy); line-height: 1.4; max-width: 560px; }
+
+.tof-buttons {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.tof-btn {
+  flex: 1;
+  padding: 18px 16px;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tof-btn:hover { transform: scale(1.04); }
+.tof-btn.t-btn { background: var(--green); color: #fff; }
+.tof-btn.f-btn { background: var(--red);   color: #fff; }
+.tof-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.tof-explanation {
+  background: var(--bg-light);
+  border-radius: 12px;
+  padding: 16px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  display: none;
+  margin-bottom: 12px;
+}
+.tof-explanation.show { display: block; }
+.tof-explanation.correct { border-left: 4px solid var(--green); color: var(--navy); }
+.tof-explanation.wrong   { border-left: 4px solid var(--red);   color: var(--navy); }
+
+/* ─── End Screen ─── */
+.end-screen {
+  text-align: center;
+  padding: 36px 20px;
+  display: none;
+}
+.end-screen.show { display: block; }
+.end-score-ring {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange), #f08040);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  margin: 0 auto 20px;
+  box-shadow: 0 8px 30px rgba(232,80,26,0.25);
+}
+.end-score-ring .ring-score { font-size: 36px; font-weight: 900; color: #fff; }
+.end-score-ring .ring-label { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 700; }
+.end-stars { font-size: 40px; margin-bottom: 12px; }
+.end-message { font-size: 22px; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
+.end-sub { font-size: 15px; color: var(--gray); margin-bottom: 24px; }
+
+/* ─── Footer ─── */
+.site-footer {
+  background: var(--navy);
+  color: rgba(255,255,255,0.5);
+  text-align: center;
+  padding: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+}
+.site-footer span { color: var(--orange); }
+
+/* Responsive */
+@media (max-width: 680px) {
+  .hero { padding: 28px 20px; }
+  .hero h1 { font-size: 28px; }
+  .game-card-body { padding: 18px 16px; }
+  .match-grid { grid-template-columns: 1fr; gap: 12px; }
+  .tof-buttons { flex-direction: column; }
+  .cd-text { font-size: 24px; letter-spacing: 4px; }
+  .alphabet-map { grid-template-columns: repeat(7,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header class="site-header">
+  <div class="header-inner">
+    <span class="header-logo">DECI</span>
+    <span class="header-title">Cryptography Learning Games</span>
+    <span class="header-badge">🎮 KIDS</span>
+  </div>
+</header>
+
+<!-- ─── PAGE ─── -->
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-content">
+      <span class="hero-tag">DECI · Cybersecurity for Kids</span>
+      <span class="hero-emojis">🔐 🕵️ 🏆 🛡️</span>
+      <h1>Learn Cryptography<br><span>by Playing!</span></h1>
+      <p>Three fun interactive games to test your understanding of encryption, hashing, digital signatures, and internet security.</p>
+      <div class="hero-pills">
+        <span class="hero-pill">🕵️ Caesar Cipher Breaker</span>
+        <span class="hero-pill">🔗 Concept Match</span>
+        <span class="hero-pill">✅ True or False</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('cipher')">
+      <span class="tab-icon">🕵️</span>
+      <span class="tab-label">Caesar Cipher Breaker</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('match')">
+      <span class="tab-icon">🔗</span>
+      <span class="tab-label">Concept Match</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('tof')">
+      <span class="tab-icon">✅</span>
+      <span class="tab-label">True or False</span>
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       GAME 1 — CAESAR CIPHER BREAKER
+  ════════════════════════════════════════ -->
+  <div id="panel-cipher" class="tab-panel active">
+    <div class="game-card">
+      <div class="game-card-header">
+        <span class="gc-icon">🕵️</span>
+        <div>
+          <h2>Caesar Cipher Breaker</h2>
+          <p>Shift the alphabet to decode the secret message — just like Julius Caesar did 2,000 years ago!</p>
+        </div>
+      </div>
+      <div class="game-card-body">
+
+        <div class="info-box orange">
+          <strong>How Caesar Cipher works:</strong> Every letter is shifted by a fixed number of positions in the alphabet.
+          "A" shifted by 3 becomes "D", "B" becomes "E", and so on.
+          Your mission: find the correct shift value to unlock the hidden word!
+        </div>
+
+        <!-- Encrypted display -->
+        <div class="cipher-display">
+          <div class="cd-label">🔐 Encrypted Message</div>
+          <div class="cd-text" id="cdText">FHVDU</div>
+          <div class="cd-hint">Use the arrows below to shift the alphabet and decode it 👇</div>
+        </div>
+
+        <!-- Shift control -->
+        <div class="shift-row">
+          <button class="shift-btn" onclick="cipherShift(-1)">−</button>
+          <div class="shift-info">
+            <div class="si-label">SHIFT VALUE</div>
+            <div class="shift-val" id="shiftNum">0</div>
+          </div>
+          <button class="shift-btn" onclick="cipherShift(1)">+</button>
+        </div>
+
+        <!-- Alphabet map -->
+        <div style="margin-bottom:8px; font-size:12px; font-weight:700; color:var(--gray); letter-spacing:1px;">ALPHABET MAP</div>
+        <div class="alphabet-map" id="alphaMap"></div>
+
+        <!-- Decoded output -->
+        <div class="decoded-box" id="decodedBox" style="margin-top:16px;">
+          <div class="decoded-text" id="decodedOut">FHVDU</div>
+          <div class="decoded-sub" id="decodedSub">Keep shifting to decode…</div>
+        </div>
+
+        <!-- Check -->
+        <button class="btn" onclick="checkCipher()" style="margin-bottom:8px;">🔍 Check My Answer</button>
+
+        <!-- Feedback -->
+        <div id="cipherFB" class="feedback"></div>
+
+        <!-- Challenge selector -->
+        <div style="margin-top:20px; font-size:13px; font-weight:700; color:var(--navy); margin-bottom:8px;">🎯 Try a Different Challenge:</div>
+        <div class="challenge-pills" id="challengePills"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       GAME 2 — CONCEPT MATCH
+  ════════════════════════════════════════ -->
+  <div id="panel-match" class="tab-panel">
+    <div class="game-card">
+      <div class="game-card-header">
+        <span class="gc-icon">🔗</span>
+        <div>
+          <h2>Concept Match</h2>
+          <p>Click a concept on the left, then click its correct definition on the right to match them!</p>
+        </div>
+      </div>
+      <div class="game-card-body">
+
+        <div class="score-row">
+          <div class="score-box">
+            <div class="sv" id="matchScore">0</div>
+            <div class="sl">⭐ Matched</div>
+          </div>
+          <div class="score-box">
+            <div class="sv" id="matchMistakes">0</div>
+            <div class="sl">❌ Mistakes</div>
+          </div>
+          <div class="score-box">
+            <div class="sv" id="matchTotal">6</div>
+            <div class="sl">Total Pairs</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Progress</span>
+            <span id="matchPct">0%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="matchBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="match-grid">
+          <div>
+            <div class="match-col-title">Concepts</div>
+            <div class="match-cards" id="leftCol"></div>
+          </div>
+          <div>
+            <div class="match-col-title right">Definitions</div>
+            <div class="match-cards" id="rightCol"></div>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div class="match-result" id="matchResult">
+          <div class="big-score" id="matchFinalScore">0/6</div>
+          <div class="star-row" id="matchStars">⭐⭐⭐</div>
+          <div id="matchEndMsg" style="font-size:16px; font-weight:700; color:var(--gray); margin-bottom:16px;"></div>
+          <button class="btn btn-navy" onclick="resetMatch()">🔄 Play Again</button>
+        </div>
+
+        <button class="btn btn-navy" onclick="resetMatch()" style="margin-top:12px;">🔄 Restart Game</button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       GAME 3 — TRUE OR FALSE
+  ════════════════════════════════════════ -->
+  <div id="panel-tof" class="tab-panel">
+    <div class="game-card">
+      <div class="game-card-header">
+        <span class="gc-icon">✅</span>
+        <div>
+          <h2>True or False?</h2>
+          <p>10 cryptography statements — decide if each one is TRUE or FALSE, then read the explanation!</p>
+        </div>
+      </div>
+      <div class="game-card-body">
+
+        <!-- Game area -->
+        <div id="tofGame">
+          <div class="score-row">
+            <div class="score-box">
+              <div class="sv" id="tofRight">0</div>
+              <div class="sl">✅ Correct</div>
+            </div>
+            <div class="score-box">
+              <div class="sv" id="tofWrong">0</div>
+              <div class="sl">❌ Wrong</div>
+            </div>
+            <div class="score-box">
+              <div class="sv" id="tofQNum">1<span style="font-size:14px;color:var(--gray)">/10</span></div>
+              <div class="sl">Question</div>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="tofProgressLabel">Question 1 of 10</span>
+              <span id="tofPct">10%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="tofBar" style="width:10%"></div></div>
+          </div>
+
+          <div class="tof-question-card" id="tofCard">
+            <div class="tof-emoji" id="tofEmoji">🔐</div>
+            <div class="tof-q-text" id="tofQText">Loading…</div>
+          </div>
+
+          <div class="tof-buttons">
+            <button class="tof-btn t-btn" id="btnTrue"  onclick="answerTof(true)">✅ TRUE</button>
+            <button class="tof-btn f-btn" id="btnFalse" onclick="answerTof(false)">❌ FALSE</button>
+          </div>
+
+          <div class="tof-explanation" id="tofExp"></div>
+        </div>
+
+        <!-- End screen -->
+        <div class="end-screen" id="tofEnd">
+          <div class="end-score-ring">
+            <div class="ring-score" id="endScore">0</div>
+            <div class="ring-label">/ 10</div>
+          </div>
+          <div class="end-stars" id="endStars">⭐</div>
+          <div class="end-message" id="endMessage">Well done!</div>
+          <div class="end-sub" id="endSub">Keep practicing to master cryptography!</div>
+          <button class="btn btn-navy" onclick="resetTof()">🔄 Play Again</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer class="site-footer">
+  <span>DECI</span> · Cybersecurity Education Program · Advanced Cryptography for System Protection
+</footer>
+
+<script>
+/* ════════════════════════════════════
+   TAB NAVIGATION
+════════════════════════════════════ */
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['cipher','match','tof'][i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+/* ════════════════════════════════════
+   GAME 1 — CAESAR CIPHER
+════════════════════════════════════ */
+const CHALLENGES = [
+  { cipher: 'FHVDU',    answer: 'CAESAR',   shift: 3, hint: '"Julius Caesar" — the man who invented this cipher! Shift = 3' },
+  { cipher: 'KHOOR',    answer: 'HELLO',    shift: 3, hint: 'A common greeting! Shift = 3' },
+  { cipher: 'VHFXULWB', answer: 'SECURITY', shift: 3, hint: 'What this whole lesson is about! Shift = 3' },
+  { cipher: 'HQFUBSW',  answer: 'ENCRYPT',  shift: 3, hint: 'The action of applying a cipher! Shift = 3' },
+  { cipher: 'SDVVZRUG', answer: 'PASSWORD', shift: 3, hint: 'Always keep yours secret! Shift = 3' },
+  { cipher: 'KDVK',     answer: 'HASH',     shift: 3, hint: 'A one-way fingerprint of data! Shift = 3' },
+];
+
+let cCurrentIdx = 0;
+let cShift = 0;
+
+function buildAlphaMap(shift) {
+  const wrap = document.getElementById('alphaMap');
+  wrap.innerHTML = '';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch => {
+    const shifted = String.fromCharCode(((ch.charCodeAt(0) - 65 - shift + 260) % 26) + 65);
+    const cell = document.createElement('div');
+    cell.className = 'alpha-cell';
+    cell.innerHTML = `<div class="orig">${ch}</div><div class="shifted">${shifted}</div>`;
+    wrap.appendChild(cell);
+  });
+}
+
+function buildChallengePills() {
+  const wrap = document.getElementById('challengePills');
+  wrap.innerHTML = '';
+  CHALLENGES.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'chal-pill' + (i === cCurrentIdx ? ' active' : '');
+    btn.textContent = c.cipher;
+    btn.onclick = () => loadChallenge(i);
+    wrap.appendChild(btn);
+  });
+}
+
+function loadChallenge(idx) {
+  cCurrentIdx = idx;
+  cShift = 0;
+  document.getElementById('cdText').textContent = CHALLENGES[idx].cipher;
+  document.getElementById('shiftNum').textContent = '0';
+  document.getElementById('cipherFB').classList.remove('show','success','error');
+  buildAlphaMap(0);
+  updateDecoded();
+  buildChallengePills();
+}
+
+function caesarDecode(text, shift) {
+  return text.split('').map(c =>
+    /[A-Z]/.test(c) ? String.fromCharCode(((c.charCodeAt(0) - 65 - shift + 260) % 26) + 65) : c
+  ).join('');
+}
+
+function updateDecoded() {
+  const ch = CHALLENGES[cCurrentIdx];
+  const dec = caesarDecode(ch.cipher, cShift);
+  document.getElementById('decodedOut').textContent = dec;
+  const box = document.getElementById('decodedBox');
+  if (dec === ch.answer) {
+    document.getElementById('decodedSub').textContent = '🎉 You cracked it! Click "Check My Answer" to confirm!';
+    document.getElementById('decodedSub').style.color = 'var(--green)';
+    box.classList.add('found');
+  } else {
+    document.getElementById('decodedSub').textContent = 'Keep shifting…';
+    document.getElementById('decodedSub').style.color = 'var(--gray)';
+    box.classList.remove('found');
+  }
+}
+
+function cipherShift(d) {
+  cShift = ((cShift + d + 26) % 26);
+  document.getElementById('shiftNum').textContent = cShift;
+  buildAlphaMap(cShift);
+  updateDecoded();
+}
+
+function checkCipher() {
+  const ch = CHALLENGES[cCurrentIdx];
+  const dec = caesarDecode(ch.cipher, cShift);
+  const fb = document.getElementById('cipherFB');
+  fb.classList.remove('show','success','error');
+  void fb.offsetWidth;
+  if (dec === ch.answer) {
+    fb.textContent = `🏆 Correct! The answer is "${ch.answer}". ${ch.hint}`;
+    fb.classList.add('show','success');
+  } else {
+    fb.textContent = `❌ Not quite! Try a different shift value. ${ch.hint}`;
+    fb.classList.add('show','error');
+  }
+}
+
+/* ════════════════════════════════════
+   GAME 2 — CONCEPT MATCH
+════════════════════════════════════ */
+const MATCH_DATA = [
+  {
+    id:'m1', concept:'🔐 Encryption',
+    icon:'🔐', def:'Transforms readable data into unreadable ciphertext using a key — only the key holder can decrypt it.',
+    defId:'d1'
+  },
+  {
+    id:'m2', concept:'🔢 Hash Function',
+    icon:'🔢', def:'A one-way mathematical function that converts any input into a fixed-size "fingerprint" — impossible to reverse.',
+    defId:'d2'
+  },
+  {
+    id:'m3', concept:'✍️ Digital Signature',
+    icon:'✍️', def:'A cryptographic proof of identity — signed with a private key, verified with the matching public key.',
+    defId:'d3'
+  },
+  {
+    id:'m4', concept:'🔒 HTTPS',
+    icon:'🔒', def:'A secure web protocol combining TLS encryption, server certificates, and integrity checking for all browser traffic.',
+    defId:'d4'
+  },
+  {
+    id:'m5', concept:'🏛️ Certificate Authority',
+    icon:'🏛️', def:'A trusted organisation that issues and signs digital certificates, forming the foundation of internet trust (PKI).',
+    defId:'d5'
+  },
+  {
+    id:'m6', concept:'🔑 Asymmetric Encryption',
+    icon:'🔑', def:'Uses two mathematically linked keys — a public key to encrypt and a private key to decrypt. No shared secret needed.',
+    defId:'d6'
+  },
+];
+
+let mSelected = null, mScore = 0, mMistakes = 0;
+
+function resetMatch() {
+  mSelected = null; mScore = 0; mMistakes = 0;
+  document.getElementById('matchScore').textContent = '0';
+  document.getElementById('matchMistakes').textContent = '0';
+  document.getElementById('matchPct').textContent = '0%';
+  document.getElementById('matchBar').style.width = '0%';
+  document.getElementById('matchResult').classList.remove('show');
+
+  const leftCol  = document.getElementById('leftCol');
+  const rightCol = document.getElementById('rightCol');
+  leftCol.innerHTML = '';
+  rightCol.innerHTML = '';
+
+  const shuffledDefs = [...MATCH_DATA].sort(() => Math.random() - 0.5);
+
+  MATCH_DATA.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'match-card';
+    card.id = 'left-' + item.id;
+    card.dataset.id = item.id;
+    card.innerHTML = `<span class="mc-icon">${item.icon}</span><span class="mc-label">${item.concept}</span>`;
+    card.onclick = () => selectLeft(card, item.id);
+    leftCol.appendChild(card);
+  });
+
+  shuffledDefs.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'match-card';
+    card.id = 'right-' + item.id;
+    card.dataset.id = item.id;
+    card.innerHTML = `<span class="mc-def">${item.def}</span>`;
+    card.onclick = () => selectRight(card, item.id);
+    rightCol.appendChild(card);
+  });
+}
+
+function selectLeft(card, id) {
+  if (card.classList.contains('matched')) return;
+  document.querySelectorAll('#leftCol .match-card').forEach(c => c.classList.remove('selected'));
+  mSelected = id;
+  card.classList.add('selected');
+}
+
+function selectRight(card, id) {
+  if (!mSelected) return;
+  if (card.classList.contains('matched')) return;
+
+  const leftCard  = document.getElementById('left-' + mSelected);
+  const rightCard = card;
+
+  if (mSelected === id) {
+    // ✅ Correct match
+    leftCard.classList.remove('selected'); leftCard.classList.add('matched');
+    rightCard.classList.add('matched');
+    mScore++;
+    document.getElementById('matchScore').textContent = mScore;
+    const pct = Math.round(mScore / MATCH_DATA.length * 100);
+    document.getElementById('matchPct').textContent = pct + '%';
+    document.getElementById('matchBar').style.width = pct + '%';
+
+    if (mScore === MATCH_DATA.length) {
+      setTimeout(showMatchEnd, 400);
+    }
+  } else {
+    // ❌ Wrong
+    mMistakes++;
+    document.getElementById('matchMistakes').textContent = mMistakes;
+    leftCard.classList.add('wrong');
+    rightCard.classList.add('wrong');
+    setTimeout(() => {
+      leftCard.classList.remove('wrong','selected');
+      rightCard.classList.remove('wrong');
+    }, 500);
+  }
+  mSelected = null;
+}
+
+function showMatchEnd() {
+  const accuracy = Math.round((MATCH_DATA.length / (MATCH_DATA.length + mMistakes)) * 100);
+  const stars = accuracy >= 95 ? '⭐⭐⭐⭐⭐' : accuracy >= 80 ? '⭐⭐⭐⭐' : accuracy >= 60 ? '⭐⭐⭐' : '⭐⭐';
+  const msg   = accuracy >= 95 ? '🏆 Perfect! You\'re a cryptography expert!'
+              : accuracy >= 80 ? '🎉 Excellent work! Almost perfect!'
+              : accuracy >= 60 ? '💪 Good effort! Try again for a higher score.'
+              : '📚 Keep studying and try again!';
+  document.getElementById('matchFinalScore').textContent = `${MATCH_DATA.length}/${MATCH_DATA.length}`;
+  document.getElementById('matchStars').textContent = stars;
+  document.getElementById('matchEndMsg').textContent = msg;
+  document.getElementById('matchResult').classList.add('show');
+}
+
+/* ════════════════════════════════════
+   GAME 3 — TRUE OR FALSE
+════════════════════════════════════ */
+const TOF_QUESTIONS = [
+  {
+    emoji:'🔐', text:'Encryption converts readable data into unreadable ciphertext that can only be decoded with a key.',
+    ans:true, exp:'✅ Correct! That\'s the core definition of encryption — transforming plaintext into ciphertext using a mathematical algorithm and a key.'
+  },
+  {
+    emoji:'🔒', text:'If a website uses HTTPS, it is guaranteed to be a legitimate and trustworthy website.',
+    ans:false, exp:'❌ False! HTTPS only means the connection is encrypted. Phishing scam sites can and do use HTTPS. Always verify the domain name itself!'
+  },
+  {
+    emoji:'🔢', text:'A hash function is reversible — you can easily recover the original text from the hash output.',
+    ans:false, exp:'❌ False! Hash functions are one-way — mathematically impossible to reverse. This is their most critical property for security.'
+  },
+  {
+    emoji:'✍️', text:'A digital signature is created using the sender\'s private key and verified using their public key.',
+    ans:true, exp:'✅ Correct! The private key signs, the public key verifies. Only the private key holder could have created the signature — this is non-repudiation.'
+  },
+  {
+    emoji:'💬', text:'WhatsApp uses end-to-end encryption, meaning WhatsApp servers can read your messages at any time.',
+    ans:false, exp:'❌ False! End-to-end encryption means only the sender and recipient can read the message. Not even WhatsApp/Meta can access the content.'
+  },
+  {
+    emoji:'🔑', text:'In symmetric encryption, the same key is used for both encrypting and decrypting data.',
+    ans:true, exp:'✅ Correct! Symmetric encryption uses one shared key for both operations — fast and efficient, but the key must be shared securely first.'
+  },
+  {
+    emoji:'⚡', text:'Changing a single character in a file completely changes its SHA-256 hash — this is called the Avalanche Effect.',
+    ans:true, exp:'✅ Correct! The avalanche effect means even a 1-bit change transforms the entire hash output completely — making any tampering instantly detectable.'
+  },
+  {
+    emoji:'🏛️', text:'Root Certificate Authorities are kept permanently online to sign millions of certificates every day.',
+    ans:false, exp:'❌ False! Root CAs are kept offline in highly secure, air-gapped vaults. Intermediate CAs handle daily certificate signing — protecting the all-important root key.'
+  },
+  {
+    emoji:'⛓️', text:'In blockchain technology, each block contains the hash of the previous block — making past records immutable.',
+    ans:true, exp:'✅ Correct! Changing any historical block would break all subsequent hashes in the chain — making blockchain tamper-evident by design.'
+  },
+  {
+    emoji:'🔐', text:'SHA-256 produces different length output depending on how long the input text is.',
+    ans:false, exp:'❌ False! SHA-256 always produces exactly 256 bits (64 hex characters) regardless of input — whether a single letter or an entire movie file.'
+  },
+];
+
+// Shuffle in place
+const tofShuffled = [...TOF_QUESTIONS].sort(() => Math.random() - 0.5);
+
+let tofIdx = 0, tofRight = 0, tofWrongCount = 0;
+
+function loadTofQ() {
+  if (tofIdx >= tofShuffled.length) { showTofEnd(); return; }
+  const q = tofShuffled[tofIdx];
+  document.getElementById('tofEmoji').textContent = q.emoji;
+  document.getElementById('tofQText').textContent  = q.text;
+  document.getElementById('tofQNum').innerHTML = `${tofIdx+1}<span style="font-size:14px;color:var(--gray)">/${tofShuffled.length}</span>`;
+  document.getElementById('tofProgressLabel').textContent = `Question ${tofIdx+1} of ${tofShuffled.length}`;
+  const pct = Math.round((tofIdx / tofShuffled.length) * 100);
+  document.getElementById('tofPct').textContent   = pct + '%';
+  document.getElementById('tofBar').style.width   = pct + '%';
+  document.getElementById('tofExp').classList.remove('show','correct','wrong');
+  document.getElementById('btnTrue').disabled  = false;
+  document.getElementById('btnFalse').disabled = false;
+  document.getElementById('tofCard').style.borderColor = 'var(--border)';
+}
+
+function answerTof(userAns) {
+  const q = tofShuffled[tofIdx];
+  document.getElementById('btnTrue').disabled  = true;
+  document.getElementById('btnFalse').disabled = true;
+
+  const expEl = document.getElementById('tofExp');
+  expEl.textContent = q.exp;
+
+  if (userAns === q.ans) {
+    tofRight++;
+    document.getElementById('tofRight').textContent = tofRight;
+    expEl.classList.add('show','correct');
+    document.getElementById('tofCard').style.borderColor = 'var(--green)';
+  } else {
+    tofWrongCount++;
+    document.getElementById('tofWrong').textContent = tofWrongCount;
+    expEl.classList.add('show','wrong');
+    document.getElementById('tofCard').style.borderColor = 'var(--red)';
+  }
+
+  tofIdx++;
+  setTimeout(loadTofQ, 2400);
+}
+
+function showTofEnd() {
+  document.getElementById('tofGame').style.display = 'none';
+  const end = document.getElementById('tofEnd');
+  end.classList.add('show');
+
+  const pct = Math.round(tofRight / tofShuffled.length * 100);
+  document.getElementById('endScore').textContent = tofRight;
+  document.getElementById('endStars').textContent =
+    pct === 100 ? '⭐⭐⭐⭐⭐' : pct >= 80 ? '⭐⭐⭐⭐' : pct >= 60 ? '⭐⭐⭐' : pct >= 40 ? '⭐⭐' : '⭐';
+  document.getElementById('endMessage').textContent =
+    pct === 100 ? '🏆 Perfect Score! You\'re a cybersecurity genius!' :
+    pct >= 80   ? '🎉 Excellent! Almost a cryptography expert!' :
+    pct >= 60   ? '💪 Good job! Review the slides and try again.' :
+                  '📚 Keep studying! Check the slides and play again.';
+  document.getElementById('endSub').textContent =
+    `You got ${tofRight} out of ${tofShuffled.length} correct (${pct}%)`;
+}
+
+function resetTof() {
+  tofIdx = 0; tofRight = 0; tofWrongCount = 0;
+  // Re-shuffle
+  tofShuffled.sort(() => Math.random() - 0.5);
+  document.getElementById('tofRight').textContent  = '0';
+  document.getElementById('tofWrong').textContent  = '0';
+  document.getElementById('tofGame').style.display = 'block';
+  document.getElementById('tofEnd').classList.remove('show');
+  loadTofQ();
+}
+
+/* ─── INIT ─── */
+buildAlphaMap(0);
+buildChallengePills();
+resetMatch();
+loadTofQ();
+</script>
+</body>
+</html>

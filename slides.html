@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DECI — Advanced Cryptography for System Protection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #060D1E;
+    --navy-mid: #0A1628;
+    --navy-card: #0F1E38;
+    --navy-border: #1A2D4A;
+    --cyan: #00D4FF;
+    --cyan-dim: #00A3C4;
+    --gold: #FFD166;
+    --green: #06D6A0;
+    --red: #EF476F;
+    --white: #FFFFFF;
+    --white-70: rgba(255,255,255,0.7);
+    --white-40: rgba(255,255,255,0.4);
+    --white-10: rgba(255,255,255,0.07);
+    --slide-w: 1280px;
+    --slide-h: 720px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #020812;
+    font-family: 'Inter', sans-serif;
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  /* ── Controls ── */
+  #controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 14px;
+    background: rgba(6,13,30,0.96);
+    border-top: 1px solid var(--navy-border);
+    backdrop-filter: blur(12px);
+  }
+  #controls button {
+    background: var(--navy-card);
+    border: 1px solid var(--navy-border);
+    color: var(--white);
+    padding: 8px 24px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #controls button:hover { background: var(--cyan); color: var(--navy); border-color: var(--cyan); }
+  #slide-indicator { font-size: 14px; color: var(--white-70); font-weight: 500; min-width: 90px; text-align: center; }
+  #notes-toggle {
+    background: transparent; border: 1px solid var(--navy-border);
+    color: var(--white-70); padding: 8px 16px; border-radius: 8px;
+    font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  #notes-toggle:hover { border-color: var(--cyan); color: var(--cyan); }
+  #fullscreen-btn { background: transparent; border: 1px solid var(--navy-border); }
+
+  /* ── Slide stage ── */
+  #stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 30px 20px 120px;
+  }
+
+  .slide {
+    display: none;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    max-width: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 24px 80px rgba(0,212,255,0.08), 0 0 0 1px var(--navy-border);
+    flex-shrink: 0;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* ── Notes panel ── */
+  #notes-panel {
+    display: none;
+    width: var(--slide-w);
+    max-width: 100%;
+    background: var(--navy-card);
+    border: 1px solid var(--navy-border);
+    border-radius: 12px;
+    margin-top: 16px;
+    padding: 28px 36px;
+  }
+  #notes-panel.visible { display: block; }
+  #notes-panel h4 { color: var(--cyan); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px; }
+  #notes-panel p { color: var(--white-70); font-size: 14px; line-height: 1.8; margin-bottom: 10px; }
+  #notes-panel ul { color: var(--white-70); font-size: 14px; line-height: 1.8; margin: 6px 0 10px 20px; }
+  #notes-panel li { margin-bottom: 6px; }
+  #notes-panel strong { color: var(--white); }
+  #notes-panel .tool-link { color: var(--cyan); text-decoration: none; }
+  #notes-panel .analogy { background: rgba(0,212,255,0.06); border-left: 3px solid var(--cyan); padding: 12px 16px; border-radius: 6px; margin: 10px 0; }
+
+  /* ════════════════════════════════
+     SLIDE TYPES
+  ════════════════════════════════ */
+
+  /* Title / Cover */
+  .slide-cover {
+    background: var(--navy);
+    background-image: 
+      radial-gradient(ellipse 80% 60% at 70% 50%, rgba(0,212,255,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(255,209,102,0.04) 0%, transparent 60%);
+  }
+
+  /* Section breaker */
+  .slide-section {
+    background: linear-gradient(135deg, #060D1E 0%, #0A1628 60%, #081A32 100%);
+  }
+
+  /* Content */
+  .slide-content {
+    background: var(--navy-mid);
+  }
+
+  /* Activity */
+  .slide-activity {
+    background: linear-gradient(135deg, #060D1E 0%, #081424 100%);
+  }
+
+  /* Demo */
+  .slide-demo {
+    background: linear-gradient(135deg, #060D1E 0%, #0A1A20 100%);
+  }
+
+  /* ── Shared layout pieces ── */
+  .slide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 40px 0;
+    flex-shrink: 0;
+  }
+  .slide-header .logo-text {
+    font-size: 13px; font-weight: 800; letter-spacing: 3px;
+    color: var(--cyan); text-transform: uppercase;
+  }
+  .slide-header .session-tag {
+    font-size: 11px; font-weight: 500; color: var(--white-40);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 40px 30px;
+    gap: 32px;
+  }
+  .slide-body.col { flex-direction: column; align-items: flex-start; }
+  .slide-body.center { text-align: center; flex-direction: column; align-items: center; }
+
+  .slide-footer {
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    border-top: 1px solid var(--white-10);
+  }
+  .slide-footer span { font-size: 11px; color: var(--white-40); letter-spacing: 0.5px; }
+  .slide-footer .slide-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--white-40); }
+
+  /* ── Typography ── */
+  .tag {
+    display: inline-block;
+    background: rgba(0,212,255,0.12);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--cyan);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 50px;
+    margin-bottom: 16px;
+  }
+  .tag.gold { background: rgba(255,209,102,0.1); border-color: rgba(255,209,102,0.3); color: var(--gold); }
+  .tag.green { background: rgba(6,214,160,0.1); border-color: rgba(6,214,160,0.3); color: var(--green); }
+  .tag.red { background: rgba(239,71,111,0.1); border-color: rgba(239,71,111,0.3); color: var(--red); }
+
+  h1.cover-title {
+    font-size: 52px; font-weight: 900; line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  h1.section-title {
+    font-size: 56px; font-weight: 900; line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  h2.slide-title {
+    font-size: 32px; font-weight: 800; line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  .slide-subtitle { font-size: 17px; color: var(--white-70); line-height: 1.6; margin-top: 12px; }
+  .section-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 120px; font-weight: 900;
+    color: rgba(0,212,255,0.07);
+    position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
+    user-select: none;
+  }
+
+  /* ── Cards / Pills ── */
+  .card {
+    background: var(--white-10);
+    border: 1px solid var(--navy-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .card.cyan-glow { border-color: rgba(0,212,255,0.25); box-shadow: 0 0 20px rgba(0,212,255,0.06); }
+  .card-grid {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+  }
+  .card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .card p, .card li { font-size: 14px; color: var(--white-70); line-height: 1.6; }
+  .card ul { padding-left: 16px; }
+
+  /* ── Flow arrow ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .flow-step {
+    background: var(--white-10);
+    border: 1px solid var(--navy-border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    min-width: 110px;
+  }
+  .flow-step .icon { font-size: 28px; margin-bottom: 6px; display: block; }
+  .flow-step .label { font-size: 12px; font-weight: 600; color: var(--white-70); }
+  .flow-step.active { border-color: var(--cyan); background: rgba(0,212,255,0.08); }
+  .flow-arrow { color: var(--cyan); font-size: 20px; flex-shrink: 0; }
+
+  /* ── List styles ── */
+  .feature-list { list-style: none; }
+  .feature-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--white-10);
+    font-size: 15px; line-height: 1.5;
+    color: var(--white-70);
+  }
+  .feature-list li:last-child { border-bottom: none; }
+  .feature-list .bullet { color: var(--cyan); font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Highlight box ── */
+  .highlight {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 10px;
+    padding: 18px 24px;
+  }
+  .highlight.gold-hl { background: rgba(255,209,102,0.06); border-color: rgba(255,209,102,0.2); }
+  .highlight.green-hl { background: rgba(6,214,160,0.06); border-color: rgba(6,214,160,0.2); }
+
+  /* ── Diagram image ── */
+  .diagram-img {
+    border-radius: 12px;
+    border: 1px solid var(--navy-border);
+    max-height: 340px;
+    object-fit: contain;
+    background: var(--navy-card);
+  }
+
+  /* Image paths (base64-free – we'll inline via JS) */
+
+  /* ── Pill badge ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.25);
+    color: var(--cyan); font-size: 12px; font-weight: 600;
+    padding: 4px 12px; border-radius: 50px;
+  }
+  .badge.gold-b { background: rgba(255,209,102,0.1); border-color: rgba(255,209,102,0.25); color: var(--gold); }
+  .badge.green-b { background: rgba(6,214,160,0.1); border-color: rgba(6,214,160,0.25); color: var(--green); }
+
+  /* ── Step list ── */
+  .step-list { list-style: none; }
+  .step-list li {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 10px 0; font-size: 14px; color: var(--white-70); line-height: 1.5;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.35);
+    color: var(--cyan); font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── Two-column text+visual layout ── */
+  .col-left { flex: 0 0 44%; }
+  .col-right { flex: 1; display: flex; align-items: center; justify-content: center; }
+
+  /* ── Demo indicator ── */
+  .demo-banner {
+    background: rgba(255,209,102,0.1);
+    border: 1px solid rgba(255,209,102,0.3);
+    border-radius: 10px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+  .demo-banner .icon { font-size: 24px; }
+  .demo-banner p { font-size: 15px; font-weight: 600; color: var(--gold); }
+  .demo-banner span { font-size: 13px; color: var(--white-70); }
+
+  /* ── Activity banner ── */
+  .activity-header {
+    background: linear-gradient(90deg, rgba(6,214,160,0.12) 0%, transparent 100%);
+    border-left: 4px solid var(--green);
+    padding: 14px 20px;
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 12px;
+  }
+
+  /* ── Crypto pill row ── */
+  .pill-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .pill {
+    background: var(--white-10); border: 1px solid var(--navy-border);
+    border-radius: 6px; padding: 6px 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--white-70);
+  }
+
+  /* ── HTTPS progress bar ── */
+  .tls-row {
+    display: flex; align-items: center; gap: 0;
+    width: 100%;
+  }
+  .tls-block {
+    flex: 1; text-align: center; padding: 12px 8px;
+    background: var(--white-10);
+    border: 1px solid var(--navy-border);
+    position: relative; cursor: default;
+    transition: transform 0.2s;
+    font-size: 12px;
+  }
+  .tls-block:first-child { border-radius: 8px 0 0 8px; }
+  .tls-block:last-child { border-radius: 0 8px 8px 0; }
+  .tls-block .step-icon { font-size: 22px; margin-bottom: 4px; display: block; }
+  .tls-block .step-name { font-weight: 700; font-size: 11px; color: var(--white); }
+  .tls-block .step-desc { font-size: 10px; color: var(--white-70); margin-top: 2px; line-height: 1.3; }
+  .tls-block.hi { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); }
+
+  /* Responsive scale */
+  @media (max-width: 1300px) {
+    :root { --slide-w: 95vw; }
+    h1.cover-title { font-size: 40px; }
+    h1.section-title { font-size: 42px; }
+    h2.slide-title { font-size: 26px; }
+    .section-number { font-size: 80px; }
+  }
+
+  /* Print */
+  @media print {
+    #controls, #notes-panel { display: none !important; }
+    .slide { display: flex !important; page-break-after: always; margin: 0; border-radius: 0; }
+    body { background: white; }
+    #stage { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 01 — COVER
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-cover active" data-slide="1" data-notes="
+    <p><strong>Opening Guidance:</strong> Start with energy and confidence. Greet learners warmly and frame the session. Say: 'Today we're diving into something that's quietly protecting every digital interaction you make — from your WhatsApp messages to your bank transfers.'</p>
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Cryptography is not just for spies — it's the invisible shield of the internet.</li>
+      <li>By the end of this session, learners will understand how trust is built in digital systems.</li>
+      <li>Reference the outline on screen — walk learners through what they'll cover today.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Opening Analogy:</strong> 'Cryptography is like the locks, seals, and signatures on a letter — without them, you can't be sure the message is private, unchanged, or from who it claims to be.'</p>
+    <ul>
+      <li>📌 Topics: Recap → Real-life usage → Hash functions → Digital signatures → HTTPS → Trust chains</li>
+      <li>⏱ Timing: Spend 2 minutes on this slide. Set expectations clearly.</li>
+    </ul>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Cybersecurity Program · Advanced Track</span>
+    </div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; padding-top:10px;">
+      <div style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
+        <span class="badge">Week Session</span>
+        <span class="badge gold-b">🔐 Cryptography</span>
+        <span class="badge green-b">✅ Ready to Shoot</span>
+      </div>
+      <div class="tag">Session 2 — Advanced Module</div>
+      <h1 class="cover-title">Advanced Cryptography<br><span style="color:var(--cyan)">for System Protection</span></h1>
+      <p class="slide-subtitle" style="max-width:560px; margin-top:14px;">Understanding encryption, hashing, digital signatures, certificates, and how HTTPS keeps the web secure. A full trust-layer deep dive.</p>
+      <div style="margin-top:28px; display:flex; gap:16px; flex-wrap:wrap;">
+        <div class="card" style="padding:12px 20px; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">📋</span>
+          <div><div style="font-size:11px; color:var(--white-40); font-weight:600; text-transform:uppercase; letter-spacing:1px;">Topics</div><div style="font-size:13px; font-weight:700; margin-top:2px;">6 Core Concepts</div></div>
+        </div>
+        <div class="card" style="padding:12px 20px; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">⏱</span>
+          <div><div style="font-size:11px; color:var(--white-40); font-weight:600; text-transform:uppercase; letter-spacing:1px;">Duration</div><div style="font-size:13px; font-weight:700; margin-top:2px;">60–75 Minutes</div></div>
+        </div>
+        <div class="card" style="padding:12px 20px; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">🎯</span>
+          <div><div style="font-size:11px; color:var(--white-40); font-weight:600; text-transform:uppercase; letter-spacing:1px;">Level</div><div style="font-size:13px; font-weight:700; margin-top:2px;">Advanced Track</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">01 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 02 — SESSION OUTLINE
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="2" data-notes="
+    <p><strong>Guidance:</strong> Walk through the 6 topics one by one. Tell learners: 'These are not isolated topics — they build on each other. We start with what you already know, then deepen it.'</p>
+    <ul>
+      <li>Point to each item as you mention it — keep this slide up for 2–3 minutes.</li>
+      <li>Ask: 'Before we begin — has anyone used WhatsApp or locked their phone? That's cryptography in action.'</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Frame the journey:</strong> 'Think of this session as building a fortress. Each topic adds another layer of protection.'</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Session Outline</span>
+    </div>
+    <div class="slide-body col" style="padding-top:12px; flex-direction:column;">
+      <div class="tag" style="margin-bottom:14px;">Today's Roadmap</div>
+      <h2 class="slide-title" style="margin-bottom:20px;">What We'll Cover</h2>
+      <div class="card-grid cols-2" style="gap:12px; width:100%;">
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">🔐</span>
+          <div><div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 1 · Recap</div><div style="font-size:15px; font-weight:700;">What Is Cryptography?</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">Concepts reframed with real-world lens</div></div>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">🌐</span>
+          <div><div style="font-size:12px; color:var(--gold); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 2 · Application</div><div style="font-size:15px; font-weight:700;">Real-Life Encryption in Action</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">HTTPS, messaging apps, device encryption</div></div>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">🔢</span>
+          <div><div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 3 · Mechanism</div><div style="font-size:15px; font-weight:700;">What Is a Hash Function?</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">Integrity verification & fingerprinting</div></div>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">✍️</span>
+          <div><div style="font-size:12px; color:var(--gold); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 4 · Identity</div><div style="font-size:15px; font-weight:700;">Digital Signatures</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">Proving authenticity in the digital world</div></div>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">🔒</span>
+          <div><div style="font-size:12px; color:var(--green); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 5 · Protocol</div><div style="font-size:15px; font-weight:700;">HTTPS & the Browser Padlock</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">TLS handshake and secure channels</div></div>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:16px; padding:14px 18px;">
+          <span style="font-size:30px; flex-shrink:0;">🏛️</span>
+          <div><div style="font-size:12px; color:var(--green); font-weight:700; letter-spacing:1px; margin-bottom:2px;">TOPIC 6 · Trust</div><div style="font-size:15px; font-weight:700;">Digital Certificates & Trust Chains</div><div style="font-size:12px; color:var(--white-70); margin-top:2px;">PKI, CAs, and chain of trust</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">02 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 03 — SECTION BREAKER: CRYPTOGRAPHY RECAP
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="3" data-notes="
+    <p><strong>Transition Guidance:</strong> Say: 'Let's start where we left off — and go deeper. You've heard the word cryptography. Now let's truly understand what it does and WHY it exists.'</p>
+    <ul>
+      <li>Pause here. Let the number '01' breathe visually.</li>
+      <li>This is a mental reset moment — use it to re-engage attention after the outline.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Quick Hook:</strong> 'Every time you see a padlock in your browser, a cryptographic handshake has already happened — secretly, instantly, invisibly. Let's understand what's behind that padlock.'</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 1 of 6</span>
+    </div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Recap & Reframing</div>
+      <h1 class="section-title">What Is<br><span style="color:var(--cyan)">Cryptography?</span></h1>
+      <p class="slide-subtitle" style="max-width:500px; margin-top:14px;">Moving from definition to understanding — how cryptography creates confidentiality, integrity, and authenticity.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 5–8 min</span>
+        <span class="badge gold-b">🔐 Foundation</span>
+      </div>
+    </div>
+    <span class="section-number">01</span>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">03 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 04 — CRYPTOGRAPHY DEFINITION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="4" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Crypto = 'hidden', graphy = 'writing'. Cryptography literally means 'hidden writing'.</li>
+      <li>It's the science of securing communication from adversaries — eavesdroppers, impersonators, or tamperers.</li>
+      <li>The CIA triad in cryptographic terms: Confidentiality (encryption), Integrity (hashing), Authenticity (digital signatures).</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'Imagine sending a letter. Encryption = putting it in a sealed envelope. Hashing = adding a wax seal. Digital signatures = your personal stamp proving it was you who sent it.'</p>
+    <p><strong>Ask the class:</strong> 'What happens if one of these is broken? Can you give an example?'</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 1 — Cryptography Defined</span>
+    </div>
+    <div class="slide-body" style="gap:32px;">
+      <div class="col-left">
+        <div class="tag">Core Definition</div>
+        <h2 class="slide-title">Cryptography:<br>The Science of<br><span style="color:var(--cyan)">Secure Communication</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:14px;">Cryptography transforms readable data (<strong>plaintext</strong>) into an unreadable form (<strong>ciphertext</strong>) using mathematical algorithms — ensuring only authorized parties can read, verify, and trust data.</p>
+        <div style="margin-top:20px;">
+          <div class="highlight" style="margin-bottom:10px;">
+            <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:6px;">THE CIA TRIAD IN CRYPTO</div>
+            <div style="display:flex; gap:24px;">
+              <div style="text-align:center;"><div style="font-size:20px; margin-bottom:4px;">🔏</div><div style="font-size:12px; font-weight:700;">Confidentiality</div><div style="font-size:11px; color:var(--white-40);">Encryption</div></div>
+              <div style="text-align:center;"><div style="font-size:20px; margin-bottom:4px;">✅</div><div style="font-size:12px; font-weight:700;">Integrity</div><div style="font-size:11px; color:var(--white-40);">Hashing</div></div>
+              <div style="text-align:center;"><div style="font-size:20px; margin-bottom:4px;">🪪</div><div style="font-size:12px; font-weight:700;">Authenticity</div><div style="font-size:11px; color:var(--white-40);">Signatures</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:12px;">
+        <div class="card" style="width:100%;">
+          <div style="font-size:11px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">Key Concepts</div>
+          <ul class="feature-list">
+            <li><span class="bullet">→</span><div><strong>Plaintext</strong> — original, readable message</div></li>
+            <li><span class="bullet">→</span><div><strong>Ciphertext</strong> — scrambled, unreadable version</div></li>
+            <li><span class="bullet">→</span><div><strong>Key</strong> — secret value used to encrypt/decrypt</div></li>
+            <li><span class="bullet">→</span><div><strong>Algorithm</strong> — the mathematical transformation (e.g. AES, RSA)</div></li>
+          </ul>
+        </div>
+        <div class="highlight gold-hl" style="width:100%;">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;">💡 Why It Matters</div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.6;">Without cryptography, every email, login, bank transfer, and message you send would be readable by anyone on the network.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">04 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 05 — SYMMETRIC vs ASYMMETRIC
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="5" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Symmetric: Same key for lock AND unlock. Fast but key-sharing is risky. Example: AES-256 (used in full disk encryption, file encryption).</li>
+      <li>Asymmetric: Two keys — a public key (can share freely) and a private key (never share). RSA is the gold standard. Used in TLS, email signing.</li>
+      <li>Real world: Your phone's storage = symmetric (AES). HTTPS connection setup = asymmetric (RSA/ECC).</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy — Symmetric:</strong> 'A shared house key. Anyone with a copy can enter — great for convenience, dangerous if one copy is lost.'</p>
+    <p class='analogy'><strong>🧠 Analogy — Asymmetric:</strong> 'A padlock you can hand out to anyone (public key) — but only YOU have the key that opens it (private key). Anyone can lock a message TO you; only you can read it.'</p>
+    <p><strong>Common Algorithms:</strong> Symmetric: AES, ChaCha20. Asymmetric: RSA, ECC, Diffie-Hellman.</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 1 — Encryption Types</span>
+    </div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:8px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        <div class="tag">Key Concepts</div>
+      </div>
+      <h2 class="slide-title" style="margin-bottom:16px;">Symmetric vs. <span style="color:var(--cyan)">Asymmetric</span> Encryption</h2>
+      <div class="card-grid cols-2">
+        <div class="card cyan-glow">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <span style="font-size:32px;">🔑</span>
+            <div>
+              <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px;">SYMMETRIC</div>
+              <div style="font-size:16px; font-weight:800;">One Key</div>
+            </div>
+          </div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet">✓</span> Same key encrypts AND decrypts</li>
+            <li><span class="bullet">✓</span> Very fast — great for large data</li>
+            <li><span class="bullet">✗</span> Key sharing is the biggest risk</li>
+          </ul>
+          <div class="pill-row" style="margin-top:10px;">
+            <span class="pill">AES-256</span><span class="pill">ChaCha20</span><span class="pill">3DES</span>
+          </div>
+          <div style="margin-top:12px; font-size:12px; color:var(--white-40);">📦 Used for: Disk encryption, file vaults, VPN tunnels</div>
+        </div>
+        <div class="card" style="border-color:rgba(255,209,102,0.25); box-shadow:0 0 20px rgba(255,209,102,0.04);">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <span style="font-size:32px;">🗝️</span>
+            <div>
+              <div style="font-size:12px; color:var(--gold); font-weight:700; letter-spacing:1px;">ASYMMETRIC</div>
+              <div style="font-size:16px; font-weight:800;">Key Pair (Public + Private)</div>
+            </div>
+          </div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet" style="color:var(--gold);">✓</span> Public key shared openly; private kept secret</li>
+            <li><span class="bullet" style="color:var(--gold);">✓</span> No need to share secret — solves key distribution</li>
+            <li><span class="bullet" style="color:var(--gold);">✗</span> Slower — used for key exchange, not bulk data</li>
+          </ul>
+          <div class="pill-row" style="margin-top:10px;">
+            <span class="pill">RSA-2048</span><span class="pill">ECC</span><span class="pill">Diffie-Hellman</span>
+          </div>
+          <div style="margin-top:12px; font-size:12px; color:var(--white-40);">🌐 Used for: HTTPS handshakes, email signing, SSH</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">05 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 06 — SECTION BREAKER: REAL-LIFE ENCRYPTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="6" data-notes="
+    <p><strong>Transition Guidance:</strong> 'Theory is clear — now let's see it working in the real world. Every app on your phone, every website you visit, uses cryptography RIGHT NOW.'</p>
+    <ul>
+      <li>Build excitement: 'You're about to see the invisible forces protecting billions of people daily.'</li>
+    </ul>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 2 of 6</span>
+    </div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Real-World Application</div>
+      <h1 class="section-title">Encryption<br><span style="color:var(--cyan)">in the Wild</span></h1>
+      <p class="slide-subtitle" style="max-width:520px; margin-top:14px;">HTTPS, messaging apps, and device encryption — cryptography protecting you every second of every day.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 7–8 min</span>
+        <span class="badge gold-b">🌐 Real-World</span>
+      </div>
+    </div>
+    <span class="section-number">02</span>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">06 / 35</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 07 — HTTPS IN ACTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="7" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>HTTP = unencrypted. Any café Wi-Fi user can read your traffic with Wireshark.</li>
+      <li>HTTPS = HTTP + TLS (Transport Layer Security). Everything is encrypted end-to-end.</li>
+      <li>The padlock in the browser = TLS certificate is valid, server identity verified, connection is encrypted.</li>
+      <li>Show how even URL paths, cookies, form inputs are encrypted.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'HTTP is like sending a postcard — anyone handling it can read it. HTTPS is like sending a sealed, tamper-evident letter in a locked armored car that only the recipient can open.'</p>
+    <p><strong>🖥 DEMO COMING NEXT:</strong> Prepare to open browser and show HTTPS padlock on google.com.</p>
+    <p><strong>Real Example:</strong> When you log into Gmail, your password travels over HTTPS. Without it, network sniffers would capture it in plaintext.</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 2 — HTTPS</span>
+    </div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">Scenario 1</div>
+        <h2 class="slide-title">When You Visit a<br><span style="color:var(--cyan)">Secure Website</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">Every HTTPS connection performs a <strong>TLS handshake</strong> that uses asymmetric cryptography to establish a shared secret, then switches to symmetric encryption for speed.</p>
+        <div class="highlight" style="margin-top:16px;">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:8px; letter-spacing:1px;">WHAT THE PADLOCK MEANS</div>
+          <ul class="step-list">
+            <li><span class="step-num">1</span> Server identity is verified via certificate</li>
+            <li><span class="step-num">2</span> Connection is encrypted (no eavesdropping)</li>
+            <li><span class="step-num">3</span> Data integrity is guaranteed (no tampering)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:12px; align-items:stretch;">
+        <div class="card" style="text-align:center; padding:18px;">
+          <div style="font-size:48px; margin-bottom:8px;">🔒</div>
+          <div style="font-size:13px; font-weight:700; color:var(--green); margin-bottom:4px;">https://google.com</div>
+          <div style="font-size:12px; color:var(--white-40);">Certificate valid · TLS 1.3 · Encrypted</div>
+        </div>
+        <div class="card" style="border-color:rgba(239,71,111,0.25);">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span style="font-size:22px;">⚠️</span>
+            <div style="font-size:13px; font-weight:700; color:var(--red);">http:// — NOT Secure</div>
+          </div>
+          <p style="font-size:12px; color:var(--white-70);">Traffic visible to anyone on the same network. Passwords, cookies, and form data exposed in plaintext.</p>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; font-weight:700; color:var(--gold); margin-bottom:4px;">⚡ Real Fact</div>
+          <p style="font-size:12px; color:var(--white-70);">Over <strong>95% of web traffic</strong> is now HTTPS thanks to cryptographic infrastructure.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">07 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 08 — WHATSAPP END-TO-END ENCRYPTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="8" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>WhatsApp uses the Signal Protocol — combines asymmetric key exchange + symmetric encryption for messages.</li>
+      <li>End-to-end means: ONLY sender and receiver can read the message. Not even WhatsApp/Meta can read it.</li>
+      <li>Each conversation has a unique encryption key. Keys change frequently (perfect forward secrecy).</li>
+      <li>The yellow lock icon in WhatsApp security → shows the 60-digit security code — that's a fingerprint of the shared key.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'E2E encryption is like both you and your friend have a physical lockbox. You each have copies of the same key (but nobody else does). You put the message in, lock it, send it — only they can open it.'</p>
+    <p><strong>Ask:</strong> 'If even WhatsApp can't read your messages, how can law enforcement ever access them?' → Backdoor debate, metadata vs content.</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 2 — Messaging Encryption</span>
+    </div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:12px;">
+      <div style="display:flex; gap:10px; margin-bottom:14px;">
+        <div class="tag">Scenario 2</div>
+        <span class="badge green-b">🔏 End-to-End Encrypted</span>
+      </div>
+      <h2 class="slide-title" style="margin-bottom:18px;">WhatsApp: <span style="color:var(--cyan)">End-to-End Encryption</span></h2>
+      <div style="display:flex; align-items:center; gap:16px; width:100%;">
+        <div style="flex:1; text-align:center;">
+          <div class="card" style="padding:20px 16px;">
+            <div style="font-size:36px; margin-bottom:8px;">📱</div>
+            <div style="font-size:14px; font-weight:700;">You (Alice)</div>
+            <div style="font-size:12px; color:var(--white-40); margin-top:4px;">Has Bob's public key</div>
+          </div>
+        </div>
+        <div style="flex:2;">
+          <div style="text-align:center; margin-bottom:8px;">
+            <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:6px;">"HELLO BOB" → ENCRYPTED CIPHERTEXT</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--white-40); background:rgba(0,0,0,0.3); padding:8px 12px; border-radius:6px; word-break:break-all;">3f4a9c2b8e1d7a0f6c5b3e9d2a8f1c4b7e0d3a6f9c2b5e8d1a4f7c0b3e6d9a2</div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin:4px 0;">
+            <div style="height:2px; flex:1; background:linear-gradient(90deg, transparent, var(--cyan));"></div>
+            <span style="font-size:20px;">🔐</span>
+            <div style="height:2px; flex:1; background:linear-gradient(90deg, var(--cyan), transparent);"></div>
+          </div>
+          <div class="highlight" style="text-align:center; padding:10px;">
+            <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:2px;">Signal Protocol</div>
+            <div style="font-size:11px; color:var(--white-40);">Asymmetric key exchange + Symmetric message encryption + Perfect Forward Secrecy</div>
+          </div>
+        </div>
+        <div style="flex:1; text-align:center;">
+          <div class="card" style="padding:20px 16px; border-color:rgba(6,214,160,0.3);">
+            <div style="font-size:36px; margin-bottom:8px;">📱</div>
+            <div style="font-size:14px; font-weight:700; color:var(--green);">Bob (Receiver)</div>
+            <div style="font-size:12px; color:var(--white-40); margin-top:4px;">Only he has private key</div>
+          </div>
+        </div>
+      </div>
+      <div class="highlight gold-hl" style="margin-top:14px; display:flex; align-items:center; gap:12px;">
+        <span style="font-size:22px;">💡</span>
+        <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Not even WhatsApp servers can read your messages — they only see encrypted blobs. This is the power of <strong>end-to-end encryption</strong>.</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">08 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 09 — DEVICE ENCRYPTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="9" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Device encryption (BitLocker on Windows, FileVault on Mac, full-disk encryption on Android/iOS) uses AES-256.</li>
+      <li>Your PIN/password → unlocks the master key → decrypts the drive. If someone removes your SSD, all they see is random data.</li>
+      <li>iOS encrypts every file with a unique per-file key, wrapped by a class key, wrapped by your passcode key — multiple layers.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'Imagine your entire phone is locked in a vault. Only your PIN opens the vault door. If someone steals just the contents (data on the chip), they still can't read anything without the PIN-derived key.'</p>
+    <p><strong>Real Incident:</strong> FBI vs Apple (2016) — FBI asked Apple to disable encryption to access San Bernardino shooter's iPhone. Apple refused, citing the integrity of encryption for ALL users. Landmark case in tech vs government.</p>
+    <p><strong>Tool Reference:</strong> Windows users can check BitLocker status: Settings → Privacy & Security → Device Encryption.</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 2 — Device Encryption</span>
+    </div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">Scenario 3</div>
+        <h2 class="slide-title">Your Phone's<br>Secret:<br><span style="color:var(--cyan)">Full-Disk Encryption</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">Every modern smartphone and laptop encrypts data at rest using AES-256. Even if someone physically removes your storage chip — all they see is unintelligible random bytes.</p>
+        <div class="highlight gold-hl" style="margin-top:14px;">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;">🔑 Key Derivation</div>
+          <p style="font-size:12px; color:var(--white-70);">Your PIN/password → PBKDF2 → master key → decrypts entire device. The key never leaves the device chip.</p>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:12px; align-items:stretch;">
+        <div class="card-grid" style="grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="card" style="text-align:center; padding:16px 12px;">
+            <div style="font-size:32px; margin-bottom:6px;">🍎</div>
+            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">iOS</div>
+            <div style="font-size:11px; color:var(--white-40);">AES-256 per-file encryption with Secure Enclave</div>
+          </div>
+          <div class="card" style="text-align:center; padding:16px 12px;">
+            <div style="font-size:32px; margin-bottom:6px;">🤖</div>
+            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Android</div>
+            <div style="font-size:11px; color:var(--white-40);">File-based encryption (FBE) since Android 7.0</div>
+          </div>
+          <div class="card" style="text-align:center; padding:16px 12px;">
+            <div style="font-size:32px; margin-bottom:6px;">🪟</div>
+            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Windows</div>
+            <div style="font-size:11px; color:var(--white-40);">BitLocker — AES-XTS 128/256 bit</div>
+          </div>
+          <div class="card" style="text-align:center; padding:16px 12px;">
+            <div style="font-size:32px; margin-bottom:6px;">🐧</div>
+            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Linux</div>
+            <div style="font-size:11px; color:var(--white-40);">LUKS with dm-crypt (AES-256)</div>
+          </div>
+        </div>
+        <div class="highlight" style="display:flex; align-items:flex-start; gap:12px;">
+          <span style="font-size:22px; flex-shrink:0;">🏛️</span>
+          <div>
+            <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:4px;">FBI vs Apple (2016)</div>
+            <p style="font-size:12px; color:var(--white-70); line-height:1.5;">FBI demanded iPhone backdoor — Apple refused. Shows why strong device encryption matters for everyone's privacy.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">09 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 10 — SECTION BREAKER: HASH FUNCTIONS
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="10" data-notes="
+    <p><strong>Transition Guidance:</strong> 'We've seen HOW data is encrypted. Now let's look at a different but equally important mechanism — one that doesn't hide data, but proves it hasn't been changed.'</p>
+    <p class='analogy'><strong>🧠 Hook:</strong> 'Imagine you sign a document. How does someone know you didn't change it AFTER signing? Hash functions are the answer.'</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 3 of 6</span>
+    </div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Integrity Verification</div>
+      <h1 class="section-title">Hash<br><span style="color:var(--cyan)">Functions</span></h1>
+      <p class="slide-subtitle" style="max-width:520px; margin-top:14px;">The digital fingerprint — a one-way transformation that uniquely identifies any piece of data.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 6–8 min</span>
+        <span class="badge green-b">🔢 Mechanism</span>
+      </div>
+    </div>
+    <span class="section-number">03</span>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">10 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 11 — WHAT IS A HASH FUNCTION?
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="11" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>A hash function takes any input (any size) and produces a fixed-size output (the hash/digest).</li>
+      <li>It's a ONE-WAY function — you cannot reverse-engineer the input from the hash.</li>
+      <li>The same input ALWAYS produces the same hash. Change one character → completely different hash (avalanche effect).</li>
+      <li>Common algorithms: MD5 (deprecated, broken), SHA-1 (deprecated), SHA-256, SHA-3, BLAKE3.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'Think of a hash as a fingerprint for data. Your fingerprint uniquely identifies you — but you can't reconstruct a full person from their fingerprint. You also can't create two people with the same fingerprint.'</p>
+    <p><strong>Live Demo Prep:</strong> Go to <a class='tool-link' href='https://emn178.github.io/online-tools/sha256.html' target='_blank'>SHA-256 Online Tool</a> and demonstrate: type 'Hello' → show hash. Then type 'hello' (lowercase) → show completely different hash.</p>
+    <p><strong>Key Properties:</strong> Deterministic, fast to compute, pre-image resistant, collision resistant, avalanche effect.</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Topic 3 — Hash Functions</span>
+    </div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">Core Concept</div>
+        <h2 class="slide-title">The Data<br><span style="color:var(--cyan)">Fingerprint</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">A hash function transforms <strong>any input</strong> into a <strong>fixed-size output</strong> (called a hash, digest, or checksum). It's mathematically one-way — impossible to reverse.</p>
+        <div class="card" style="margin-top:16px;">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:10px; letter-spacing:1px;">5 CRITICAL PROPERTIES</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet">→</span> <div><strong>Deterministic</strong> — same input always = same output</div></li>
+            <li><span class="bullet">→</span> <div><strong>One-way</strong> — cannot reverse-engineer input</div></li>
+            <li><span class="bullet">→</span> <div><strong>Avalanche effect</strong> — tiny change = massive different hash</div></li>
+            <li><span class="bullet">→</span> <div><strong>Fixed output</strong> — always same length regardless of input size</div></li>
+            <li><span class="bullet">→</span> <div><strong>Collision resistant</strong> — nearly impossible to find two inputs with same hash</div></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:10px; align-items:stretch;">
+        <div class="card" style="font-family:'JetBrains Mono', monospace; font-size:12px;">
+          <div style="font-size:11px; color:var(--cyan); font-weight:700; margin-bottom:10px; font-family:'Inter',sans-serif; letter-spacing:1px;">SHA-256 EXAMPLES</div>
+          <div style="margin-bottom:10px;">
+            <div style="color:var(--white-40); font-size:10px; margin-bottom:3px;">INPUT: "Hello"</div>
+            <div style="color:var(--green); word-break:break-all; line-height:1.5;">185f8db32921bd46d35b89a4d3f7c6d903a49a336f6f2b99a6cb59e3f94e5f4e</div>
+          </div>
+          <div style="border-top:1px solid var(--white-10); padding-top:10px; margin-bottom:10px;">
+            <div style="color:var(--white-40); font-size:10px; margin-bottom:3px;">INPUT: "hello" (lowercase h)</div>
+            <div style="color:var(--red); word-break:break-all; line-height:1.5;">2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824</div>
+          </div>
+          <div style="background:rgba(239,71,111,0.08); border:1px solid rgba(239,71,111,0.2); border-radius:6px; padding:8px 10px; font-family:'Inter',sans-serif;">
+            <span style="color:var(--red); font-size:11px; font-weight:700;">⚡ Avalanche Effect:</span>
+            <span style="color:var(--white-70); font-size:11px;"> One character changed → 100% different hash!</span>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:11px; color:var(--white-40); font-weight:600; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">Common Algorithms</div>
+          <div class="pill-row">
+            <span class="pill" style="color:var(--red); border-color:rgba(239,71,111,0.3);">MD5 ❌ Broken</span>
+            <span class="pill" style="color:var(--red); border-color:rgba(239,71,111,0.3);">SHA-1 ❌</span>
+            <span class="pill" style="color:var(--green); border-color:rgba(6,214,160,0.3);">SHA-256 ✅</span>
+            <span class="pill" style="color:var(--green); border-color:rgba(6,214,160,0.3);">SHA-3 ✅</span>
+            <span class="pill" style="color:var(--green); border-color:rgba(6,214,160,0.3);">BLAKE3 ✅</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">11 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 12 — HASH USE CASES
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="12" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Password Storage: Never store passwords directly. Store their hash. When user logs in, hash their input and compare to stored hash.</li>
+      <li>File Integrity: Download a file → compute its SHA-256 → compare to publisher's listed hash. If they match, file is untampered.</li>
+      <li>Git uses SHA-1 (migrating to SHA-256) to identify every commit, file, and object in the repository.</li>
+      <li>Blockchain: Each block contains the hash of the previous block, creating an immutable chain.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Password Analogy:</strong> 'Even if the database is breached, attackers only get hashed values — not real passwords. That's why you should use unique passwords for every site (rainbow table attacks can crack common passwords from hash databases).'</p>
+    <p><strong>🛡 Security Note:</strong> Use <strong>bcrypt</strong>, <strong>Argon2</strong>, or <strong>scrypt</strong> for password hashing (not SHA-256 — too fast, vulnerable to brute force). These are intentionally slow algorithms with salting.</p>
+    <p><strong>Demo Tool:</strong> <a class='tool-link' href='https://crackstation.net/' target='_blank'>CrackStation.net</a> — show how weak/common passwords can be reverse-engineered from their hashes using rainbow tables.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 3 — Real-World Hash Uses</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="tag" style="margin-bottom:12px;">Applications</div>
+      <h2 class="slide-title" style="margin-bottom:18px;">Where <span style="color:var(--cyan)">Hashes</span> Protect You</h2>
+      <div class="card-grid cols-2" style="gap:12px;">
+        <div class="card">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;"><span style="font-size:26px;">🔑</span><div style="font-size:14px; font-weight:700;">Password Storage</div></div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Websites never store your actual password — only its hash. On login, your input is hashed and compared.</p>
+          <div class="highlight" style="margin-top:10px; padding:8px 12px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--white-40);">DB stores: $2b$12$abcXYZ... (bcrypt hash)</div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;"><span style="font-size:26px;">📁</span><div style="font-size:14px; font-weight:700;">File Integrity Checks</div></div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Software publishers post SHA-256 of downloads. You verify your download matches — ensuring no tampering.</p>
+          <div class="highlight green-hl" style="margin-top:10px; padding:8px 12px;">
+            <div style="font-size:11px; color:var(--green); font-weight:700;">✅ Hash match = file untampered</div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;"><span style="font-size:26px;">⛓️</span><div style="font-size:14px; font-weight:700;">Blockchain</div></div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Each block contains the SHA-256 hash of the previous block, creating a tamper-proof chain. Change one block → all subsequent hashes break.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;"><span style="font-size:26px;">🌿</span><div style="font-size:14px; font-weight:700;">Git Version Control</div></div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Every commit, file, and tree object is identified by its SHA hash. Ensures history cannot be silently altered.</p>
+          <div class="pill-row" style="margin-top:8px;">
+            <span class="pill">git commit e3f7a2c...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">12 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 13 — 🖥 DEMO: HASHING TOOL
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-demo" data-slide="13" data-notes="
+    <p><strong>Demo Instructions — Step by Step:</strong></p>
+    <ul>
+      <li>1. Open browser → navigate to: <a class='tool-link' href='https://emn178.github.io/online-tools/sha256.html' target='_blank'>emn178.github.io/online-tools/sha256.html</a></li>
+      <li>2. Type 'DECI' in the input field → show the SHA-256 hash generated in real time.</li>
+      <li>3. Change one letter (e.g., 'deci') → point out how completely different the output is (avalanche effect).</li>
+      <li>4. Copy a paragraph of text → paste → show same length hash regardless of input size.</li>
+      <li>5. Delete all text → show hash of empty string = still 64 hex characters.</li>
+      <li>6. Bonus: Show SHA-512 tab → output is 128 hex chars but SAME properties.</li>
+    </ul>
+    <p><strong>Alternative Tool:</strong> <a class='tool-link' href='https://www.sha256.online/' target='_blank'>sha256.online</a> — simpler UI for live classroom use.</p>
+    <p><strong>Talking Point:</strong> 'This tool does in milliseconds what protects your bank account, your files, and every software download on earth.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 3 — Live Demo</span></div>
+    <div class="slide-body center" style="flex-direction:column; gap:20px;">
+      <div class="demo-banner" style="justify-content:center; max-width:700px;">
+        <span class="icon">🖥️</span>
+        <div>
+          <p>SCREEN SHARE — Live Hash Demo</p>
+          <span>Open browser now and navigate to the hashing tool</span>
+        </div>
+      </div>
+      <div class="card" style="max-width:700px; width:100%;">
+        <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:14px; text-transform:uppercase;">Demo Checklist</div>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><div><strong>Navigate to:</strong> <span style="font-family:'JetBrains Mono',monospace; color:var(--cyan); font-size:12px;">emn178.github.io/online-tools/sha256.html</span></div></li>
+          <li><span class="step-num">2</span><div>Type <strong>"DECI"</strong> → observe 64-character SHA-256 hash appear instantly</div></li>
+          <li><span class="step-num">3</span><div>Change to <strong>"deci"</strong> (lowercase) → point out completely different output</div></li>
+          <li><span class="step-num">4</span><div>Paste a large paragraph → same-length hash regardless of input</div></li>
+          <li><span class="step-num">5</span><div>Discuss: <strong>"Why can't we reverse this hash?"</strong></div></li>
+        </ul>
+      </div>
+      <div class="highlight gold-hl" style="max-width:700px; width:100%; text-align:center;">
+        <p style="font-size:14px; color:var(--white-70);"><strong style="color:var(--gold);">💡 Ask learners:</strong> "If someone sends you a file and its SHA-256 hash, how do you verify it wasn't tampered with in transit?"</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">13 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 14 — SECTION BREAKER: DIGITAL SIGNATURES
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="14" data-notes="
+    <p><strong>Transition:</strong> 'We can now hide data (encryption) and verify it hasn't changed (hashing). But how do we prove WHO sent it? That's where digital signatures come in — the ultimate proof of identity in cyberspace.'</p>
+    <p class='analogy'><strong>🧠 Hook:</strong> 'In the physical world, you sign documents with your handwriting. In the digital world, you sign with your private key — and it's infinitely more secure.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 4 of 6</span></div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Authentication & Authenticity</div>
+      <h1 class="section-title">Digital<br><span style="color:var(--cyan)">Signatures</span></h1>
+      <p class="slide-subtitle" style="max-width:520px; margin-top:14px;">Proving identity in the digital world — binding your private key to your message as irrefutable proof of origin.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 6–8 min</span>
+        <span class="badge gold-b">🪪 Identity</span>
+      </div>
+    </div>
+    <span class="section-number">04</span>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">14 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 15 — HOW DIGITAL SIGNATURES WORK
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="15" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Step 1: Sender hashes the message (SHA-256).</li>
+      <li>Step 2: Sender encrypts the hash with their PRIVATE key → this is the signature.</li>
+      <li>Step 3: Message + signature sent to recipient.</li>
+      <li>Step 4: Recipient decrypts signature using sender's PUBLIC key → gets the hash.</li>
+      <li>Step 5: Recipient hashes the received message → compares to decrypted hash. If they match = authentic + unmodified.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'Imagine a notary public who stamps a document with a unique seal only they can make (private key). Anyone can verify the seal is genuine using the notary's public record (public key) — without needing the actual stamp.'</p>
+    <p><strong>Why It's Powerful:</strong> Non-repudiation — the sender cannot deny signing. Only THEY hold the private key. If it verifies, they signed it. Period.</p>
+    <p><strong>Real-World Uses:</strong> Code signing (Windows drivers, macOS apps), email (PGP/S-MIME), software updates, legal contracts (DocuSign uses this), cryptocurrency transactions.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 4 — Digital Signatures</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="tag" style="margin-bottom:12px;">Mechanism</div>
+      <h2 class="slide-title" style="margin-bottom:18px;">How Digital <span style="color:var(--cyan)">Signatures Work</span></h2>
+      <!-- Signing flow -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px; color:var(--white-40); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">SIGNING (Sender)</div>
+        <div class="flow">
+          <div class="flow-step active"><span class="icon">📄</span><span class="label">Message</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step"><span class="icon">🔢</span><span class="label">SHA-256 Hash</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step"><span class="icon">🔑</span><span class="label">Encrypt with Private Key</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step active" style="border-color:var(--gold); background:rgba(255,209,102,0.08);"><span class="icon">✍️</span><span class="label">Signature Created</span></div>
+        </div>
+      </div>
+      <!-- Verification flow -->
+      <div>
+        <div style="font-size:11px; color:var(--white-40); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">VERIFICATION (Receiver)</div>
+        <div class="flow">
+          <div class="flow-step"><span class="icon">📬</span><span class="label">Msg + Signature received</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step"><span class="icon">🗝️</span><span class="label">Decrypt sig with Public Key</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step"><span class="icon">🔄</span><span class="label">Hash message locally</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step active" style="border-color:var(--green); background:rgba(6,214,160,0.08);"><span class="icon">✅</span><span class="label">Compare Hashes → Verified!</span></div>
+        </div>
+      </div>
+      <div class="card-grid cols-2" style="gap:12px; margin-top:14px;">
+        <div class="highlight">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:6px;">🔐 Non-Repudiation</div>
+          <p style="font-size:12px; color:var(--white-70);">The sender cannot deny signing. Only they hold the private key.</p>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;">📦 Real-World Uses</div>
+          <p style="font-size:12px; color:var(--white-70);">Code signing, DocuSign, email (PGP), software updates, crypto transactions.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">15 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 16 — REAL-WORLD: CODE SIGNING
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="16" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>When you install a Windows app or macOS app, the OS checks its digital signature. Unsigned = 'Unknown Publisher' warning.</li>
+      <li>Windows Defender downloads signature databases — each signature is a hash of malware patterns, signed by Microsoft so they can't be tampered with.</li>
+      <li>Browser extensions: Chrome verifies each extension's signature against the Chrome Web Store's certificate before installing.</li>
+      <li>Software supply chain attacks (e.g., SolarWinds 2020) abused code-signing certificates to inject malware into legitimate updates.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'A code signing certificate is like a government-issued ID card for software. Windows/macOS is the border control — it checks the ID before letting the software in.'</p>
+    <p><strong>Thinking Question:</strong> 'What happens when an attacker manages to steal a legitimate code-signing certificate? (SolarWinds example — show how this was possible and what the consequences were)'</p>
+    <p><strong>Tool Demo:</strong> Right-click any .exe in Windows → Properties → Digital Signatures tab → shows signing certificate chain.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 4 — Code Signing</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">Real-World Example</div>
+        <h2 class="slide-title">Code Signing:<br>Trusting <span style="color:var(--cyan)">Software</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">When you open an installer or run software, your OS verifies its digital signature. This proves the code came from the claimed developer and hasn't been modified.</p>
+        <div class="activity-header" style="margin-top:16px;">
+          <div style="font-size:12px; color:var(--green); font-weight:700; margin-bottom:4px;">⚡ SolarWinds 2020</div>
+          <p style="font-size:12px; color:var(--white-70);">Russian hackers stole SolarWinds' code signing cert → signed malware as legitimate updates → 18,000 organizations infected including US government agencies.</p>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:12px; align-items:stretch;">
+        <div class="card" style="padding:18px;">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:12px;">WINDOWS SIGNATURE CHECK</div>
+          <div class="flow" style="flex-direction:column; gap:8px; align-items:stretch;">
+            <div class="flow-step" style="display:flex; align-items:center; text-align:left; min-width:unset; padding:10px 14px; gap:12px;"><span style="font-size:18px;">📥</span><span class="label">Download installer.exe</span></div>
+            <div class="flow-step" style="display:flex; align-items:center; text-align:left; min-width:unset; padding:10px 14px; gap:12px;"><span style="font-size:18px;">🔍</span><span class="label">Windows SmartScreen checks digital signature</span></div>
+            <div class="flow-step active" style="display:flex; align-items:center; text-align:left; min-width:unset; padding:10px 14px; gap:12px; border-color:var(--green); background:rgba(6,214,160,0.08);"><span style="font-size:18px;">✅</span><span class="label" style="color:var(--green);">Verified: Microsoft Corporation</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:11px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">Try it yourself</div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Right-click any .exe → Properties → <strong>Digital Signatures</strong> tab → see the signing certificate and chain of trust.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">16 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 17 — SECTION BREAKER: HTTPS + PADLOCK
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="17" data-notes="
+    <p><strong>Transition:</strong> 'Now we understand three pillars: encryption, hashing, and signatures. Let's see how they ALL work together in the one place you interact with most — your browser.'</p>
+    <p class='analogy'><strong>🧠 Hook:</strong> 'That tiny padlock in your browser is hiding one of the most sophisticated cryptographic handshakes in existence. It happens in milliseconds — and today you'll understand every step of it.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 5 of 6</span></div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Protocol Deep Dive</div>
+      <h1 class="section-title">HTTPS &<br><span style="color:var(--cyan)">The Padlock</span></h1>
+      <p class="slide-subtitle" style="max-width:520px; margin-top:14px;">How TLS brings together encryption, authentication, and integrity into the world's most used security protocol.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 7–8 min</span>
+        <span class="badge green-b">🔒 Protocol</span>
+      </div>
+    </div>
+    <span class="section-number">05</span>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">17 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 18 — TLS HANDSHAKE
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="18" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>TLS 1.3 (2018) is the current standard — faster and more secure than TLS 1.2.</li>
+      <li>Handshake steps: 1. Client Hello (ciphers supported), 2. Server Hello + Certificate, 3. Client verifies cert, 4. Key exchange (Diffie-Hellman), 5. Both derive same session key, 6. Encrypted communication begins.</li>
+      <li>The entire handshake uses asymmetric crypto. All actual data transfer uses fast symmetric crypto (AES).</li>
+      <li>Perfect Forward Secrecy: Even if the server's private key is later stolen, past sessions cannot be decrypted (each session uses ephemeral keys).</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'The TLS handshake is like two spies meeting for the first time. They use an agreed code book (cipher suite) to exchange partial secrets in public, which only they can combine into the full secret (session key). Then they burn the code book after each meeting (perfect forward secrecy).'</p>
+    <p><strong>Tool:</strong> Open Chrome DevTools → Network tab → click any HTTPS request → Security tab → shows cipher suite and TLS version used.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 5 — TLS Handshake</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:8px;">
+      <div class="tag" style="margin-bottom:12px;">Mechanism</div>
+      <h2 class="slide-title" style="margin-bottom:14px;">The TLS 1.3 <span style="color:var(--cyan)">Handshake</span></h2>
+      <div class="tls-row">
+        <div class="tls-block">
+          <span class="step-icon">👋</span>
+          <div class="step-name">1. Client Hello</div>
+          <div class="step-desc">Browser says hello, lists supported cipher suites & TLS version</div>
+        </div>
+        <div class="tls-block">
+          <span class="step-icon">🖥️</span>
+          <div class="step-name">2. Server Hello</div>
+          <div class="step-desc">Server selects cipher, sends its digital certificate</div>
+        </div>
+        <div class="tls-block hi">
+          <span class="step-icon">🔍</span>
+          <div class="step-name">3. Verify Certificate</div>
+          <div class="step-desc">Browser validates cert against trusted CA chain</div>
+        </div>
+        <div class="tls-block hi">
+          <span class="step-icon">🤝</span>
+          <div class="step-name">4. Key Exchange</div>
+          <div class="step-desc">Diffie-Hellman ephemeral key exchange — no secret sent over wire</div>
+        </div>
+        <div class="tls-block">
+          <span class="step-icon">🔑</span>
+          <div class="step-name">5. Session Key</div>
+          <div class="step-desc">Both sides independently derive same symmetric session key</div>
+        </div>
+        <div class="tls-block" style="border-color:rgba(6,214,160,0.3); background:rgba(6,214,160,0.08);">
+          <span class="step-icon">💬</span>
+          <div class="step-name" style="color:var(--green);">6. Encrypted!</div>
+          <div class="step-desc">All traffic now encrypted with AES session key</div>
+        </div>
+      </div>
+      <div class="card-grid cols-3" style="gap:12px; margin-top:14px;">
+        <div class="highlight">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:4px;">🔐 Asymmetric → Symmetric</div>
+          <p style="font-size:12px; color:var(--white-70);">RSA/ECC for handshake, AES for data transfer — best of both worlds.</p>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:4px;">⚡ Perfect Forward Secrecy</div>
+          <p style="font-size:12px; color:var(--white-70);">Ephemeral keys mean past sessions remain private even if server key is stolen.</p>
+        </div>
+        <div class="highlight green-hl">
+          <div style="font-size:12px; color:var(--green); font-weight:700; margin-bottom:4px;">⚡ TLS 1.3 Speed</div>
+          <p style="font-size:12px; color:var(--white-70);">1-RTT handshake (TLS 1.3) vs 2-RTT (TLS 1.2) — 50% faster connection setup.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">18 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 19 — DEMO: BROWSER PADLOCK
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-demo" data-slide="19" data-notes="
+    <p><strong>Step-by-Step Demo:</strong></p>
+    <ul>
+      <li>1. Open Chrome browser → navigate to <strong>https://www.google.com</strong></li>
+      <li>2. Click the padlock icon in address bar → 'Connection is secure' → click 'Certificate is valid'</li>
+      <li>3. Show: Subject (google.com), Issuer (GTS CA 1C3), Validity dates, Serial number</li>
+      <li>4. Click 'Certification Path' tab → show Root CA → Intermediate → End-Entity cert (3-level chain)</li>
+      <li>5. Open DevTools (F12) → Security tab → show cipher suite: TLS_AES_128_GCM_SHA256 → explain each part</li>
+      <li>6. Navigate to an HTTP site (try http://neverssl.com) → show 'Not Secure' warning</li>
+    </ul>
+    <p><strong>Cipher Suite Breakdown (TLS_AES_128_GCM_SHA256):</strong></p>
+    <ul>
+      <li><strong>AES_128_GCM</strong> — symmetric encryption algorithm with 128-bit key in GCM mode</li>
+      <li><strong>SHA256</strong> — hash function used for integrity (HMAC)</li>
+    </ul>
+    <p><strong>Alternative resource:</strong> <a class='tool-link' href='https://www.ssllabs.com/ssltest/' target='_blank'>Qualys SSL Labs</a> — comprehensive SSL/TLS analysis of any domain. Run a test on google.com live.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 5 — Live Browser Demo</span></div>
+    <div class="slide-body center" style="flex-direction:column; gap:18px;">
+      <div class="demo-banner" style="justify-content:center; max-width:760px;">
+        <span class="icon">🖥️</span>
+        <div>
+          <p>SCREEN SHARE — Browser Certificate Inspection</p>
+          <span>Open Chrome and inspect the HTTPS certificate on google.com</span>
+        </div>
+      </div>
+      <div class="card" style="max-width:760px; width:100%;">
+        <div style="font-size:12px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:14px; text-transform:uppercase;">Demo Checklist</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <ul class="step-list">
+            <li><span class="step-num">1</span><div>Open <strong>https://google.com</strong> in Chrome</div></li>
+            <li><span class="step-num">2</span><div>Click <strong>padlock</strong> → Connection is Secure → View Certificate</div></li>
+            <li><span class="step-num">3</span><div>Show <strong>Subject, Issuer, Validity</strong> fields</div></li>
+          </ul>
+          <ul class="step-list">
+            <li><span class="step-num">4</span><div>Open <strong>DevTools → Security tab</strong> → show cipher suite</div></li>
+            <li><span class="step-num">5</span><div>Visit <strong>neverssl.com</strong> → show "Not Secure" HTTP warning</div></li>
+            <li><span class="step-num">6</span><div>Run SSL test at <strong>ssllabs.com/ssltest</strong></div></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card-grid cols-2" style="max-width:760px; gap:12px; width:100%;">
+        <div class="highlight gold-hl">
+          <div style="font-size:11px; color:var(--gold); font-weight:700; margin-bottom:6px;">🔐 CIPHER SUITE FORMAT</div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:12px; word-break:break-all;">TLS_AES_128_GCM_SHA256</div>
+          <div style="font-size:11px; color:var(--white-40); margin-top:4px;">Protocol_Cipher_Mode_Hash</div>
+        </div>
+        <div class="highlight green-hl">
+          <div style="font-size:11px; color:var(--green); font-weight:700; margin-bottom:6px;">🌐 TOOLS TO USE</div>
+          <div style="font-size:12px; color:var(--white-70);">• ssllabs.com/ssltest<br>• neverssl.com (HTTP demo)<br>• Chrome DevTools F12</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">19 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 20 — SECTION BREAKER: CERTIFICATES & TRUST
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="20" data-notes="
+    <p><strong>Transition:</strong> 'We've seen how TLS works. But here's the critical question: HOW does your browser know the certificate sent by google.com is actually from Google? Someone could fabricate a certificate!'</p>
+    <p>'The answer lies in a global trust system called Public Key Infrastructure (PKI) and Certificate Authorities. This is the backbone of internet trust.'</p>
+    <p class='analogy'><strong>🧠 Hook:</strong> 'In the real world, we trust governments to issue passports. On the internet, we trust Certificate Authorities (CAs) to issue digital certificates. But unlike passports — anyone in the world relies on this system simultaneously.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 6 of 6</span></div>
+    <div class="slide-body" style="flex-direction:column; align-items:flex-start; justify-content:center; padding-left:60px;">
+      <div class="tag">Trust Systems</div>
+      <h1 class="section-title">Digital Certificates<br><span style="color:var(--cyan)">&amp; Trust Chains</span></h1>
+      <p class="slide-subtitle" style="max-width:520px; margin-top:14px;">How the internet knows who to trust — PKI, Certificate Authorities, and the chain that makes secure web browsing possible.</p>
+      <div style="margin-top:24px; display:flex; gap:12px;">
+        <span class="badge">⏱ 7–8 min</span>
+        <span class="badge gold-b">🏛️ Trust Systems</span>
+      </div>
+    </div>
+    <span class="section-number">06</span>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">20 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 21 — WHAT IS A DIGITAL CERTIFICATE?
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="21" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>An X.509 digital certificate is a standardized file containing: the subject's public key, identity info (domain, organization), issuer (CA), validity period, and the CA's digital signature binding it all together.</li>
+      <li>It's basically a verified ID card for servers.</li>
+      <li>Types: DV (Domain Validated — just proves domain ownership), OV (Organization Validated — verifies the org), EV (Extended Validation — strongest, used by banks).</li>
+      <li>Free certs: Let's Encrypt issues free DV certificates automatically. Over 300 million domains use it.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'A digital certificate is like a government-issued passport for a website. The CA (government) verifies your identity and issues the document. The browser (border control) checks it — validates the signature, checks it hasn't expired, confirms it matches the website URL.'</p>
+    <p><strong>Show PEM format:</strong> A certificate is actually a base64-encoded text file starting with -----BEGIN CERTIFICATE-----. You can view any site's cert in Chrome → Padlock → Connection is secure → Certificate is valid → Details → Export.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 6 — Digital Certificates</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">X.509 Standard</div>
+        <h2 class="slide-title">A Digital<br><span style="color:var(--cyan)">Certificate</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">A digital certificate is an electronically signed document that <strong>binds a public key to an identity</strong> (domain/organization), verified and signed by a trusted Certificate Authority (CA).</p>
+        <div class="card" style="margin-top:14px; font-size:12px;">
+          <div style="font-size:11px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:10px;">CERTIFICATE TYPES</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="badge" style="font-size:10px; padding:2px 8px;">DV</span><span style="color:var(--white-70);">Domain Validated — proves domain ownership</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="badge gold-b" style="font-size:10px; padding:2px 8px;">OV</span><span style="color:var(--white-70);">Organization Validated — verifies the business</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="badge green-b" style="font-size:10px; padding:2px 8px;">EV</span><span style="color:var(--white-70);">Extended Validation — highest assurance, used by banks</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:12px; align-items:stretch;">
+        <div class="card" style="font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.8;">
+          <div style="font-family:'Inter',sans-serif; font-size:11px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:8px;">CERTIFICATE CONTENTS (X.509)</div>
+          <div style="color:var(--white-40);">Subject:</div>
+          <div style="color:var(--white-70); margin-left:12px;"> CN=*.google.com, O=Google LLC</div>
+          <div style="color:var(--white-40);">Issuer:</div>
+          <div style="color:var(--white-70); margin-left:12px;"> CN=GTS CA 1C3, O=Google Trust Services</div>
+          <div style="color:var(--white-40);">Public Key:</div>
+          <div style="color:var(--green); margin-left:12px;"> EC 256-bit (secp256r1)</div>
+          <div style="color:var(--white-40);">Valid:</div>
+          <div style="color:var(--white-70); margin-left:12px;"> 2025-01-15 → 2025-04-09</div>
+          <div style="color:var(--white-40);">Signature:</div>
+          <div style="color:var(--gold); margin-left:12px; word-break:break-all;"> SHA256WithRSAEncryption [CA signature]</div>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:4px;">🆓 Let's Encrypt</div>
+          <p style="font-size:12px; color:var(--white-70);">Free automated DV certificates — powers 300M+ websites. Made HTTPS accessible for everyone.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">21 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 22 — CHAIN OF TRUST
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="22" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Root CAs: ~170 trusted roots in Chrome/Firefox. These are self-signed — their trust comes from being pre-installed in your OS/browser.</li>
+      <li>Root CA signs → Intermediate CA certificate. Intermediate CA signs → End-entity (website) certificate.</li>
+      <li>Why Intermediate CAs? Root CA private key is kept OFFLINE in hardware security modules (HSMs) in vaults. If compromised, entire internet trust collapses. Intermediates handle daily certificate signing.</li>
+      <li>Verification: 1. Browser gets website cert. 2. Checks it's signed by a valid Intermediate. 3. Checks Intermediate is signed by a Root in its trust store. 4. Chain is valid → trusted.</li>
+      <li>If ANY link in the chain is broken (expired, revoked, untrusted) → browser shows security warning.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'The trust chain is like a chain of vouching. A bank vouches for a local branch manager, who vouches for a teller. You trust the teller because you trust the bank — you've never met the teller directly, but the chain of trust connects you.'</p>
+    <p><strong>Certificate Revocation:</strong> CRL (Certificate Revocation List) and OCSP (Online Certificate Status Protocol) — browsers check if a cert has been revoked before trusting it.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 6 — Chain of Trust</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag">PKI Architecture</div>
+        <h2 class="slide-title">The Chain of<br><span style="color:var(--cyan)">Trust</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">Every HTTPS certificate is part of a three-level trust chain. Your browser only trusts ~170 Root CAs — everything else is verified through that root.</p>
+        <ul class="feature-list" style="font-size:13px; margin-top:14px;">
+          <li><span class="bullet">→</span><div><strong>Root CA</strong> — pre-installed in your OS; self-signed; kept offline</div></li>
+          <li><span class="bullet">→</span><div><strong>Intermediate CA</strong> — signed by Root; issues server certs daily</div></li>
+          <li><span class="bullet">→</span><div><strong>End-Entity Cert</strong> — your website's cert, signed by Intermediate</div></li>
+        </ul>
+        <div class="highlight" style="margin-top:14px;">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:4px;">Why 3 Levels?</div>
+          <p style="font-size:12px; color:var(--white-70);">Root CA key lives in an air-gapped vault. Using intermediates means Root key is NEVER exposed during normal operations — if an intermediate is compromised, only revoke it, not the entire root.</p>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:0; align-items:center;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:0; width:100%; max-width:320px;">
+          <div style="background:rgba(255,209,102,0.1); border:2px solid rgba(255,209,102,0.4); border-radius:12px; padding:16px 24px; text-align:center; width:80%;">
+            <div style="font-size:28px; margin-bottom:6px;">👑</div>
+            <div style="font-size:13px; font-weight:800; color:var(--gold);">Root CA</div>
+            <div style="font-size:11px; color:var(--white-40); margin-top:2px;">DigiCert, Comodo, GlobalSign<br>Kept OFFLINE in HSM vault</div>
+          </div>
+          <div style="width:2px; height:24px; background:linear-gradient(var(--gold), var(--cyan));"></div>
+          <div style="width:20px; height:20px; border-radius:50%; background:rgba(0,212,255,0.3); border:2px solid var(--cyan); display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--cyan);">✓</div>
+          <div style="width:2px; height:24px; background:linear-gradient(var(--cyan), rgba(0,212,255,0.3));"></div>
+          <div class="card cyan-glow" style="padding:14px 20px; text-align:center; width:90%;">
+            <div style="font-size:22px; margin-bottom:6px;">🏢</div>
+            <div style="font-size:13px; font-weight:800; color:var(--cyan);">Intermediate CA</div>
+            <div style="font-size:11px; color:var(--white-40); margin-top:2px;">Signs daily. Revocable without breaking root trust.</div>
+          </div>
+          <div style="width:2px; height:24px; background:linear-gradient(var(--cyan), rgba(6,214,160,0.3));"></div>
+          <div style="width:20px; height:20px; border-radius:50%; background:rgba(6,214,160,0.3); border:2px solid var(--green); display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--green);">✓</div>
+          <div style="width:2px; height:24px; background:linear-gradient(rgba(6,214,160,0.3), transparent);"></div>
+          <div style="background:rgba(6,214,160,0.08); border:1.5px solid rgba(6,214,160,0.3); border-radius:12px; padding:14px 20px; text-align:center; width:100%;">
+            <div style="font-size:22px; margin-bottom:6px;">🌐</div>
+            <div style="font-size:13px; font-weight:800; color:var(--green);">Website Cert</div>
+            <div style="font-size:11px; color:var(--white-40); margin-top:2px;">CN=*.google.com<br>Valid 90 days</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">22 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 23 — WHAT HAPPENS WHEN TRUST BREAKS?
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="23" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>DigiNotar (2011): Dutch CA was hacked. Attackers issued fraudulent certs for google.com, used to intercept 300,000 Iranian Gmail users via man-in-the-middle. DigiNotar was removed from all browser trust stores → company went bankrupt within weeks.</li>
+      <li>Lessons: 1. The entire internet relies on a small set of trusted CAs. 2. One compromised CA can break trust for millions. 3. Certificate Transparency (CT) logs now require all public certs to be logged — allows detection of rogue certs.</li>
+      <li>Certificate Transparency: Google's project where all CAs must publish every cert to public logs. Enables monitoring for unauthorized certs for your domain.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Analogy:</strong> 'If you found out your government's passport office was hacked and fake passports were being issued in your name — you'd want every country to reject ALL passports from that country until the breach was fixed. That's exactly what happens when a CA is compromised.'</p>
+    <p><strong>Live Resource:</strong> <a class='tool-link' href='https://crt.sh' target='_blank'>crt.sh</a> — Certificate Transparency log search. Type any domain to see all certificates ever issued for it. Shows if any rogue certs have been issued.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Topic 6 — When Trust Breaks</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div style="flex:1;">
+        <div class="tag red">Case Study</div>
+        <h2 class="slide-title" style="margin-bottom:14px;">When <span style="color:var(--red)">Trust Breaks</span>:<br>The DigiNotar Disaster</h2>
+        <div style="background:rgba(239,71,111,0.06); border:1px solid rgba(239,71,111,0.2); border-radius:10px; padding:16px 20px; margin-bottom:14px;">
+          <div style="font-size:12px; color:var(--red); font-weight:700; letter-spacing:1px; margin-bottom:8px;">📅 2011 — DigiNotar CA Hack</div>
+          <ul class="step-list" style="font-size:13px;">
+            <li><span class="step-num" style="border-color:rgba(239,71,111,0.4); color:var(--red);">1</span><div>Attackers breached DigiNotar (Dutch Certificate Authority)</div></li>
+            <li><span class="step-num" style="border-color:rgba(239,71,111,0.4); color:var(--red);">2</span><div>Issued <strong>fraudulent certificates</strong> for google.com, Yahoo, intelligence agencies</div></li>
+            <li><span class="step-num" style="border-color:rgba(239,71,111,0.4); color:var(--red);">3</span><div><strong>300,000 Iranian users</strong> intercepted via man-in-the-middle attacks</div></li>
+            <li><span class="step-num" style="border-color:rgba(239,71,111,0.4); color:var(--red);">4</span><div>All browsers removed DigiNotar from trust stores → <strong>company bankrupt in days</strong></div></li>
+          </ul>
+        </div>
+        <div class="highlight" style="margin-bottom:12px;">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:6px;">🛡 The Fix: Certificate Transparency</div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;">Google mandates all CAs log every certificate to public append-only logs. Enables monitoring for unauthorized certificates on your domain.</p>
+          <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+            <span style="font-size:12px; color:var(--white-40);">🔍 Check any domain at:</span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--cyan);">crt.sh</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex:0.8; display:flex; flex-direction:column; gap:12px; justify-content:center;">
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:48px; margin-bottom:8px;">💥</div>
+          <div style="font-size:18px; font-weight:800; color:var(--red); margin-bottom:4px;">1 CA Compromised</div>
+          <div style="font-size:13px; color:var(--white-40);">= millions unable to trust HTTPS</div>
+        </div>
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:36px; margin-bottom:8px;">📋</div>
+          <div style="font-size:14px; font-weight:700; color:var(--cyan);">Lesson:</div>
+          <p style="font-size:13px; color:var(--white-70); margin-top:6px; line-height:1.5;">The entire internet's security rests on the integrity of ~170 certificate authorities. Monitoring and transparency are essential.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">23 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 24 — HANDS-ON ACTIVITY: CERT INSPECTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-activity" data-slide="24" data-notes="
+    <p><strong>Activity Guidance:</strong></p>
+    <ul>
+      <li>Give learners 4–5 minutes to do this independently.</li>
+      <li>Walk around (or check via screen share) to help anyone stuck.</li>
+      <li>After activity: Ask 2–3 learners to share what they found — compare different websites' certificate issuers.</li>
+    </ul>
+    <p><strong>Expected Outputs:</strong></p>
+    <ul>
+      <li>Google: Issued by GTS CA 1C3 (Google Trust Services) → signed by Google Trust Services LLC Root → pre-installed Root CA</li>
+      <li>A bank site: Usually EV certificate → organization name verified → signed by DigiCert, Sectigo, or Entrust</li>
+      <li>crt.sh: Multiple active certificates for most domains — learners surprised by how many certs a domain has at once</li>
+    </ul>
+    <p><strong>Debrief Questions:</strong></p>
+    <ul>
+      <li>'Who issued the certificate you found — had you heard of that organization before?'</li>
+      <li>'How long is the certificate valid? Why do you think it expires?'</li>
+      <li>'How many certificates did crt.sh show for your chosen site?'</li>
+    </ul>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Hands-On Activity</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="activity-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:24px;">🏋️</span>
+          <div>
+            <div style="font-size:13px; color:var(--green); font-weight:700; text-transform:uppercase; letter-spacing:1px;">Hands-On Activity · 5 Minutes</div>
+            <div style="font-size:18px; font-weight:800; margin-top:2px;">Certificate Chain Investigation</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px; width:100%;">
+        <div>
+          <div style="font-size:12px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;">Your Mission</div>
+          <ul class="step-list">
+            <li><span class="step-num">1</span><div>Open Chrome → visit <strong>https://www.google.com</strong></div></li>
+            <li><span class="step-num">2</span><div>Click padlock → <strong>Certificate is valid</strong></div></li>
+            <li><span class="step-num">3</span><div>Find and note: <strong>Subject, Issuer, Expiry date</strong></div></li>
+            <li><span class="step-num">4</span><div>Visit <strong>crt.sh</strong> → search for "google.com"</div></li>
+            <li><span class="step-num">5</span><div><strong>Bonus:</strong> Check a banking website — compare the cert type</div></li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size:12px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;">Expected Findings</div>
+          <div class="card" style="margin-bottom:10px; padding:12px 16px;">
+            <div style="font-size:11px; color:var(--green); font-weight:700; margin-bottom:6px;">✅ google.com Certificate</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--white-70); line-height:1.8;">
+              Issuer: GTS CA 1C3<br>
+              Type: DV (Domain Validated)<br>
+              Algorithm: ECDSA P-256<br>
+              Valid: ~90 days
+            </div>
+          </div>
+          <div class="highlight" style="padding:12px 16px;">
+            <div style="font-size:11px; color:var(--cyan); font-weight:700; margin-bottom:4px;">💡 Look for</div>
+            <p style="font-size:12px; color:var(--white-70);">3 levels in the chain: Root CA → Intermediate → Your site. Count how many certs crt.sh shows for google.com!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">24 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 25 — HANDS-ON: HASH ACTIVITY
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-activity" data-slide="25" data-notes="
+    <p><strong>Activity Guidance:</strong></p>
+    <ul>
+      <li>This reinforces the avalanche effect and one-way nature of hashes.</li>
+      <li>Allow 4 minutes. Learners should each do this independently.</li>
+      <li>Debrief: Have one learner read their hash aloud — then another reads theirs. Point out even if they typed the same thing, tiny spacing differences = completely different hash.</li>
+    </ul>
+    <p><strong>Tool URLs:</strong></p>
+    <ul>
+      <li><a class='tool-link' href='https://emn178.github.io/online-tools/sha256.html' target='_blank'>SHA-256 Tool</a></li>
+      <li><a class='tool-link' href='https://passwordsgenerator.net/sha256-hash-generator/' target='_blank'>Alternative SHA-256 Generator</a></li>
+    </ul>
+    <p><strong>Expected Outputs:</strong></p>
+    <ul>
+      <li>'DECI' → 8d23cf6c86e834a7aa6eded54c26ce2bb2e74b807652c80f6d9e9a77afe04b07</li>
+      <li>'deci' → completely different 64-char hex string</li>
+      <li>Any file text → same length hash, impossible to reverse</li>
+    </ul>
+    <p><strong>Bonus Challenge:</strong> Ask learners to find two inputs that produce the same SHA-256 hash. (Spoiler: They won't — this is what 'collision resistant' means. To brute-force SHA-256 would take longer than the age of the universe.)</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Hands-On Activity</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="activity-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:24px;">🔢</span>
+          <div>
+            <div style="font-size:13px; color:var(--green); font-weight:700; text-transform:uppercase; letter-spacing:1px;">Hands-On Activity · 4 Minutes</div>
+            <div style="font-size:18px; font-weight:800; margin-top:2px;">Hash Function Explorer</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:10px; width:100%;">
+        <div>
+          <div style="font-size:12px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;">Tasks</div>
+          <ul class="step-list">
+            <li><span class="step-num">1</span><div>Open <strong>emn178.github.io/online-tools/sha256.html</strong></div></li>
+            <li><span class="step-num">2</span><div>Hash your <strong>first name</strong> — note the output</div></li>
+            <li><span class="step-num">3</span><div>Add a <strong>space</strong> at the end — how different is the hash?</div></li>
+            <li><span class="step-num">4</span><div>Hash the <strong>empty string</strong> — is there still a hash? (Yes!)</div></li>
+            <li><span class="step-num">5</span><div><strong>Bonus:</strong> Try to find two inputs with the same hash 😈</div></li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size:12px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;">What You'll Discover</div>
+          <div class="card" style="margin-bottom:10px; padding:14px 16px;">
+            <div style="font-size:11px; color:var(--cyan); font-weight:700; margin-bottom:8px;">EXAMPLE RESULTS</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:10px; word-break:break-all; line-height:1.8;">
+              <div style="color:var(--white-40); margin-bottom:2px;">"DECI" →</div>
+              <div style="color:var(--green);">8d23cf6c86e834a7...afe04b07</div>
+              <div style="color:var(--white-40); margin-top:6px; margin-bottom:2px;">"DECI " (with space) →</div>
+              <div style="color:var(--red);">f7a9e21c4d8b3f60...09c1a72e</div>
+            </div>
+          </div>
+          <div class="highlight gold-hl" style="padding:12px 16px;">
+            <div style="font-size:11px; color:var(--gold); font-weight:700; margin-bottom:4px;">🤔 Reflection Question</div>
+            <p style="font-size:12px; color:var(--white-70); line-height:1.5;">If a website system uses SHA-256 to store your password, what would happen if two users pick the exact same password?</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">25 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 26 — PUTTING IT ALL TOGETHER
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="26" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>This is the synthesis slide — show how everything connects in a SINGLE browser request.</li>
+      <li>When you go to https://bank.com: Cert chain verified → TLS handshake (asymmetric key exchange) → Symmetric session key → All data encrypted with AES and integrity-checked with HMAC-SHA256.</li>
+      <li>Digital signature: Your browser verified that google's cert was signed by a CA it trusts, which was signed by a Root CA it already trusts.</li>
+      <li>Hashing: HMAC (Hash-based Message Authentication Code) is used throughout TLS to verify each packet hasn't been tampered with.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Grand Analogy:</strong> 'Going to https://bank.com is like: 1) Checking the bank's government-issued license (certificate). 2) Having a secret handshake only you and the teller know (TLS handshake). 3) Speaking in a code only you two understand (AES encryption). 4) Every word you say is stamped with an integrity seal (HMAC). All of this happens in under 100 milliseconds.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Synthesis</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:8px;">
+      <div class="tag" style="margin-bottom:12px;">The Full Picture</div>
+      <h2 class="slide-title" style="margin-bottom:16px;">Everything <span style="color:var(--cyan)">Working Together</span></h2>
+      <div style="font-size:13px; color:var(--white-70); margin-bottom:16px;">A single HTTPS request to your bank uses ALL of today's concepts simultaneously:</div>
+      <div class="tls-row" style="margin-bottom:16px;">
+        <div class="tls-block" style="background:rgba(255,209,102,0.06); border-color:rgba(255,209,102,0.25);">
+          <span class="step-icon">🏛️</span>
+          <div class="step-name" style="color:var(--gold);">Certificate</div>
+          <div class="step-desc">Chain of Trust: Root → Intermediate → Bank cert</div>
+        </div>
+        <div class="tls-block hi">
+          <span class="step-icon">🤝</span>
+          <div class="step-name">TLS Handshake</div>
+          <div class="step-desc">Asymmetric crypto: RSA/ECC key exchange</div>
+        </div>
+        <div class="tls-block" style="background:rgba(6,214,160,0.06); border-color:rgba(6,214,160,0.25);">
+          <span class="step-icon">🔏</span>
+          <div class="step-name" style="color:var(--green);">AES Encryption</div>
+          <div class="step-desc">Session key encrypts all your data</div>
+        </div>
+        <div class="tls-block">
+          <span class="step-icon">✅</span>
+          <div class="step-name">HMAC Integrity</div>
+          <div class="step-desc">SHA-256 hash verifies each packet</div>
+        </div>
+        <div class="tls-block" style="background:rgba(0,212,255,0.08); border-color:rgba(0,212,255,0.3);">
+          <span class="step-icon">✍️</span>
+          <div class="step-name">Digital Signature</div>
+          <div class="step-desc">Authenticates server identity</div>
+        </div>
+      </div>
+      <div class="card-grid cols-3" style="gap:12px;">
+        <div class="highlight">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:6px;">🔐 Confidentiality</div>
+          <p style="font-size:12px; color:var(--white-70);">AES-256 encryption ensures NOBODY can read your data in transit — not even your ISP.</p>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;">✅ Integrity</div>
+          <p style="font-size:12px; color:var(--white-70);">HMAC-SHA256 ensures every byte arrives exactly as sent — no tampering possible.</p>
+        </div>
+        <div class="highlight green-hl">
+          <div style="font-size:12px; color:var(--green); font-weight:700; margin-bottom:6px;">🪪 Authenticity</div>
+          <p style="font-size:12px; color:var(--white-70);">Digital signatures + cert chain prove you're talking to the REAL bank — not an imposter.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">26 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 27 — SECURITY MINDSET: THINK LIKE AN ATTACKER
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="27" data-notes="
+    <p><strong>Key Talking Points:</strong></p>
+    <ul>
+      <li>Understanding defense requires understanding attack vectors.</li>
+      <li>Common attacks on the cryptographic stack: Man-in-the-Middle (MITM) — defeated by cert validation. Downgrade attacks — defeated by TLS 1.3's strict cipher negotiation. Certificate spoofing — defeated by Certificate Transparency. Weak keys — defeated by modern key lengths (RSA 2048+, ECC 256+).</li>
+      <li>Social engineering is the #1 bypass: HTTPS does NOT prove the site is legitimate — only that your connection to it is encrypted. You can have https://evil-bank.com and the connection is still 'secure' — but it's a phishing site.</li>
+    </ul>
+    <p class='analogy'><strong>🧠 Critical Thinking Prompt:</strong> 'HTTPS only proves the CONNECTION is encrypted and the server has a cert. It does NOT prove the website is legitimate. A phishing site can have HTTPS too. What else do you check?' → URL, domain name, EV certificate details.</p>
+    <p><strong>Ask:</strong> 'Has anyone ever seen a HTTPS site that turned out to be a scam? How did they realize?'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Security Mindset</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div class="col-left">
+        <div class="tag red">Critical Thinking</div>
+        <h2 class="slide-title">Think Like<br>an <span style="color:var(--red)">Attacker</span></h2>
+        <p style="color:var(--white-70); font-size:14px; line-height:1.7; margin-top:12px;">Every cryptographic system has potential attack surfaces. Understanding them makes you a better defender. The best security professionals think offensively.</p>
+        <div class="highlight" style="margin-top:16px; border-color:rgba(239,71,111,0.2); background:rgba(239,71,111,0.04);">
+          <div style="font-size:12px; color:var(--red); font-weight:700; margin-bottom:6px;">⚠️ Critical Misconception</div>
+          <p style="font-size:13px; color:var(--white-70); line-height:1.5;"><strong>HTTPS ≠ Safe Website</strong>. HTTPS only means your connection to the site is encrypted. Phishing sites use HTTPS too! Always verify the domain name itself.</p>
+        </div>
+      </div>
+      <div class="col-right" style="flex-direction:column; gap:10px; align-items:stretch;">
+        <div style="font-size:11px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:4px; text-transform:uppercase;">Attack Vectors & Defenses</div>
+        <div class="card" style="border-color:rgba(239,71,111,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:13px; font-weight:700; color:var(--red);">🎭 MITM Attack</div>
+            <span class="badge green-b" style="font-size:10px;">DEFEATED BY</span>
+          </div>
+          <p style="font-size:12px; color:var(--white-70);">Intercepting connection between client and server → Certificate validation + HSTS (HTTP Strict Transport Security)</p>
+        </div>
+        <div class="card" style="border-color:rgba(239,71,111,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:13px; font-weight:700; color:var(--red);">⬇️ Downgrade Attack</div>
+            <span class="badge green-b" style="font-size:10px;">DEFEATED BY</span>
+          </div>
+          <p style="font-size:12px; color:var(--white-70);">Forcing use of older, weaker TLS versions → TLS 1.3 removed backward compatibility with weak ciphers</p>
+        </div>
+        <div class="card" style="border-color:rgba(239,71,111,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:13px; font-weight:700; color:var(--red);">🪪 Cert Spoofing</div>
+            <span class="badge green-b" style="font-size:10px;">DEFEATED BY</span>
+          </div>
+          <p style="font-size:12px; color:var(--white-70);">Fraudulent certificates from rogue CAs → Certificate Transparency logs + OCSP Stapling</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">27 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 28 — CHECKPOINT QUIZ
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-activity" data-slide="28" data-notes="
+    <p><strong>Instructions:</strong> Run this as a quick verbal or written quiz — 3 minutes. Ask one question at a time. Let learners answer in chat/verbally before revealing the answer.</p>
+    <p><strong>Question Answers:</strong></p>
+    <ul>
+      <li>Q1: Asymmetric encryption (RSA/ECC). Asymmetric for key exchange, then switches to symmetric (AES) for actual data transfer.</li>
+      <li>Q2: A hash function (SHA-256). Properties: one-way, fixed output, avalanche effect, collision resistant.</li>
+      <li>Q3: The Chain of Trust / X.509 certificate chain. Root CA → Intermediate → End-entity. Browser has ~170 trusted Root CAs pre-installed.</li>
+      <li>Q4: A digital signature (asymmetric crypto — signed with sender's private key, verified with public key). Provides non-repudiation.</li>
+      <li>Bonus: No — HTTPS only ensures the connection is encrypted. The site itself could be a phishing/scam site that has obtained a valid DV certificate for their fraudulent domain.</li>
+    </ul>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Knowledge Checkpoint</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="activity-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:24px;">🧠</span>
+          <div>
+            <div style="font-size:13px; color:var(--green); font-weight:700; text-transform:uppercase; letter-spacing:1px;">Knowledge Checkpoint · 3 Minutes</div>
+            <div style="font-size:18px; font-weight:800; margin-top:2px;">Quick-Fire Questions</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-grid cols-2" style="gap:12px; margin-top:12px;">
+        <div class="card">
+          <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
+            <span class="step-num" style="flex-shrink:0;">Q1</span>
+            <div style="font-size:14px; font-weight:700;">What type of encryption does HTTPS use during the initial connection handshake?</div>
+          </div>
+          <div style="font-size:12px; color:var(--white-40); font-style:italic;">(Hint: it involves two keys...)</div>
+        </div>
+        <div class="card">
+          <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
+            <span class="step-num" style="flex-shrink:0;">Q2</span>
+            <div style="font-size:14px; font-weight:700;">What algorithm produces a fixed-size output regardless of input size, and cannot be reversed?</div>
+          </div>
+          <div style="font-size:12px; color:var(--white-40); font-style:italic;">(Name the type AND a common example)</div>
+        </div>
+        <div class="card">
+          <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
+            <span class="step-num" style="flex-shrink:0;">Q3</span>
+            <div style="font-size:14px; font-weight:700;">How does your browser know that a website's HTTPS certificate is legitimate and not fake?</div>
+          </div>
+          <div style="font-size:12px; color:var(--white-40); font-style:italic;">(Think about Root CAs and the chain...)</div>
+        </div>
+        <div class="card">
+          <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
+            <span class="step-num" style="flex-shrink:0;">Q4</span>
+            <div style="font-size:14px; font-weight:700;">What cryptographic mechanism proves that a message was sent by a specific person and wasn't altered?</div>
+          </div>
+          <div style="font-size:12px; color:var(--white-40); font-style:italic;">(Uses both hashing AND asymmetric encryption)</div>
+        </div>
+      </div>
+      <div class="highlight gold-hl" style="margin-top:12px; display:flex; align-items:center; gap:12px;">
+        <span style="font-size:22px; flex-shrink:0;">⭐</span>
+        <p style="font-size:14px; font-weight:600; color:var(--gold);">BONUS: Does HTTPS guarantee a website is safe and legitimate? Why or why not?</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">28 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 29 — SESSION SUMMARY
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="29" data-notes="
+    <p><strong>Guidance:</strong> Spend 3–4 minutes on this recap. Don't rush — let the connections between topics sink in.</p>
+    <p><strong>Say:</strong> 'You've just built a complete mental model of how digital trust works. Every secure system you'll ever build or protect uses these exact mechanisms.'</p>
+    <ul>
+      <li>Ask: 'Before today, did you realize your phone was constantly doing all of this in the background?'</li>
+      <li>Ask: 'What's the one thing from today that surprised you most?'</li>
+    </ul>
+    <p><strong>Bridge to Next Session:</strong> 'Next session, we'll go deeper into PKI management, certificate lifecycle, and advanced cryptographic attacks — now that you have this foundation.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Session Summary</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="tag" style="margin-bottom:14px;">What We Covered</div>
+      <h2 class="slide-title" style="margin-bottom:18px;">Session <span style="color:var(--cyan)">Recap</span></h2>
+      <div class="card-grid cols-3" style="gap:12px;">
+        <div class="card" style="border-left:3px solid var(--cyan);">
+          <div style="font-size:22px; margin-bottom:8px;">🔐</div>
+          <div style="font-size:13px; font-weight:700; color:var(--cyan); margin-bottom:6px;">Cryptography Foundations</div>
+          <p style="font-size:12px; color:var(--white-70);">Symmetric (AES) vs Asymmetric (RSA). CIA triad: Confidentiality, Integrity, Authenticity.</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--gold);">
+          <div style="font-size:22px; margin-bottom:8px;">🌐</div>
+          <div style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:6px;">Real-World Usage</div>
+          <p style="font-size:12px; color:var(--white-70);">HTTPS, WhatsApp E2E, device encryption (BitLocker, iOS Secure Enclave).</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--green);">
+          <div style="font-size:22px; margin-bottom:8px;">🔢</div>
+          <div style="font-size:13px; font-weight:700; color:var(--green); margin-bottom:6px;">Hash Functions</div>
+          <p style="font-size:12px; color:var(--white-70);">SHA-256, one-way function, avalanche effect, password protection, blockchain, git.</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--gold);">
+          <div style="font-size:22px; margin-bottom:8px;">✍️</div>
+          <div style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:6px;">Digital Signatures</div>
+          <p style="font-size:12px; color:var(--white-70);">Sign with private key, verify with public key. Non-repudiation. Code signing, DocuSign, crypto.</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--cyan);">
+          <div style="font-size:22px; margin-bottom:8px;">🔒</div>
+          <div style="font-size:13px; font-weight:700; color:var(--cyan); margin-bottom:6px;">HTTPS & TLS 1.3</div>
+          <p style="font-size:12px; color:var(--white-70);">6-step handshake, perfect forward secrecy, cipher suites, browser padlock inspection.</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--green);">
+          <div style="font-size:22px; margin-bottom:8px;">🏛️</div>
+          <div style="font-size:13px; font-weight:700; color:var(--green); margin-bottom:6px;">Trust Chains & PKI</div>
+          <p style="font-size:12px; color:var(--white-70);">Root CA → Intermediate → End-entity. Certificate Transparency. DigiNotar case study.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">29 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 30 — KEY TAKEAWAYS
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="30" data-notes="
+    <p><strong>Guidance:</strong> These are the 5 mental models you want lodged in every learner's mind before they leave. Go through each one slowly. Ask learners to repeat/paraphrase each one.</p>
+    <p><strong>Say:</strong> 'Think of these as your cryptographic compass — when you encounter any security system, you can use these principles to understand and evaluate it.'</p>
+    <p><strong>Final reflection:</strong> 'Next time you open any app, see if you can identify which layer of the cryptographic stack it uses. By now, you should be able to see these systems with new eyes.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Key Takeaways</span></div>
+    <div class="slide-body" style="gap:28px;">
+      <div style="flex:1;">
+        <div class="tag" style="margin-bottom:12px;">Mental Models</div>
+        <h2 class="slide-title" style="margin-bottom:20px;">5 Things to<br><span style="color:var(--cyan)">Never Forget</span></h2>
+        <ul class="feature-list">
+          <li><span class="bullet" style="font-size:22px; margin-top:0;">🔐</span><div><strong>Encryption ≠ Security</strong> — Encryption provides confidentiality, but you also need integrity (hashing) and authenticity (signatures). All three are required.</div></li>
+          <li><span class="bullet" style="font-size:22px; margin-top:0;">🔢</span><div><strong>Hashes are one-way fingerprints</strong> — The same input always gives the same output, but you can never reverse-engineer the input from the hash.</div></li>
+          <li><span class="bullet" style="font-size:22px; margin-top:0;">🪪</span><div><strong>Trust is a chain, not a single link</strong> — A certificate is only as trustworthy as the CA that signed it. And the CA is trusted because a Root CA you already trust vouches for it.</div></li>
+          <li><span class="bullet" style="font-size:22px; margin-top:0;">⚠️</span><div><strong>HTTPS ≠ Safe Website</strong> — Encryption secures the channel, not the destination. Phishing sites use HTTPS too. Always verify the domain.</div></li>
+          <li><span class="bullet" style="font-size:22px; margin-top:0;">🧠</span><div><strong>Think in layers</strong> — Modern security stacks multiple cryptographic layers: encryption for privacy, hashing for integrity, signatures for identity, certificates for trust.</div></li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">30 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 31 — TOOLS & RESOURCES
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="31" data-notes="
+    <p><strong>Guidance:</strong> Display this slide and encourage learners to bookmark these tools. They are the foundational toolkit for anyone working in cybersecurity or web development.</p>
+    <p><strong>Highlight:</strong> All these tools are free. The combination of Qualys SSL Labs, crt.sh, and your browser's DevTools gives you a complete cryptographic inspection suite for any website.</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Resources</span></div>
+    <div class="slide-body col" style="flex-direction:column; padding-top:10px;">
+      <div class="tag" style="margin-bottom:14px;">Bookmark These</div>
+      <h2 class="slide-title" style="margin-bottom:18px;">Tools & <span style="color:var(--cyan)">Resources</span></h2>
+      <div class="card-grid cols-2" style="gap:12px;">
+        <div class="card">
+          <div style="font-size:11px; color:var(--cyan); font-weight:700; letter-spacing:1px; margin-bottom:10px;">🔐 HASHING TOOLS</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet">→</span><div><strong>emn178.github.io/online-tools/sha256.html</strong> — Live SHA-256 tool</div></li>
+            <li><span class="bullet">→</span><div><strong>passwordsgenerator.net/sha256-hash-generator</strong> — Alternative</div></li>
+            <li><span class="bullet">→</span><div><strong>crackstation.net</strong> — Hash lookup / rainbow tables demo</div></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:1px; margin-bottom:10px;">🌐 HTTPS & CERTIFICATES</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet" style="color:var(--gold);">→</span><div><strong>ssllabs.com/ssltest</strong> — Comprehensive SSL/TLS analysis</div></li>
+            <li><span class="bullet" style="color:var(--gold);">→</span><div><strong>crt.sh</strong> — Certificate Transparency log search</div></li>
+            <li><span class="bullet" style="color:var(--gold);">→</span><div><strong>neverssl.com</strong> — Plain HTTP demo site</div></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="font-size:11px; color:var(--green); font-weight:700; letter-spacing:1px; margin-bottom:10px;">🧠 LEARNING RESOURCES</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet" style="color:var(--green);">→</span><div><strong>Cloudflare Learning Center</strong> — cloudflare.com/learning</div></li>
+            <li><span class="bullet" style="color:var(--green);">→</span><div><strong>OWASP Cryptographic Cheat Sheet</strong></div></li>
+            <li><span class="bullet" style="color:var(--green);">→</span><div><strong>NIST Cryptographic Standards</strong> — csrc.nist.gov</div></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="font-size:11px; color:var(--white-40); font-weight:700; letter-spacing:1px; margin-bottom:10px;">🔬 DEMO SCENARIOS</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet">→</span><div><strong>Chrome DevTools → Security Tab</strong> — Real-time TLS inspection</div></li>
+            <li><span class="bullet">→</span><div><strong>Wireshark</strong> — Capture and compare HTTP vs HTTPS traffic</div></li>
+            <li><span class="bullet">→</span><div><strong>OpenSSL CLI</strong> — Generate keys, sign, verify (advanced)</div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">31 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 32 — REFLECTION QUESTION
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="32" data-notes="
+    <p><strong>Guidance:</strong> Give learners 2 minutes to think/write before discussing. This is a powerful open-ended reflection that forces them to synthesize all they've learned into a practical scenario.</p>
+    <p><strong>Expected answers to draw out:</strong></p>
+    <ul>
+      <li>Use HTTPS (TLS) to encrypt the connection → confidentiality</li>
+      <li>Use digital signatures to verify the sender's identity → authenticity</li>
+      <li>Use hash functions to verify message integrity → integrity</li>
+      <li>Use digital certificates from a trusted CA to establish server identity → trust</li>
+      <li>Implement certificate pinning to prevent MITM</li>
+      <li>Use end-to-end encryption (Signal Protocol) if even the server shouldn't read messages</li>
+    </ul>
+    <p><strong>Follow-up challenge:</strong> 'What attack vectors would you need to defend against?' → Phishing (domain spoofing), certificate compromise, MITM, data-at-rest breaches (use encryption at rest).</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Reflection</span></div>
+    <div class="slide-body center" style="flex-direction:column; gap:24px; text-align:center;">
+      <div class="tag">Think & Apply</div>
+      <h1 class="section-title" style="font-size:38px; max-width:700px;">You're building a<br><span style="color:var(--cyan)">secure messaging app.</span></h1>
+      <p class="slide-subtitle" style="max-width:620px;">How would you apply everything from today's session to ensure that messages are <span style="color:var(--cyan)">private</span>, <span style="color:var(--gold)">unmodified</span>, and <span style="color:var(--green)">from a verified sender</span>?</p>
+      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+        <div class="card" style="padding:14px 20px; text-align:center;">
+          <div style="font-size:24px; margin-bottom:6px;">🔐</div>
+          <div style="font-size:13px; font-weight:700; color:var(--cyan);">Confidentiality</div>
+          <div style="font-size:12px; color:var(--white-40); margin-top:2px;">How do you encrypt?</div>
+        </div>
+        <div class="card" style="padding:14px 20px; text-align:center;">
+          <div style="font-size:24px; margin-bottom:6px;">✅</div>
+          <div style="font-size:13px; font-weight:700; color:var(--gold);">Integrity</div>
+          <div style="font-size:12px; color:var(--white-40); margin-top:2px;">How do you detect tampering?</div>
+        </div>
+        <div class="card" style="padding:14px 20px; text-align:center;">
+          <div style="font-size:24px; margin-bottom:6px;">🪪</div>
+          <div style="font-size:13px; font-weight:700; color:var(--green);">Authenticity</div>
+          <div style="font-size:12px; color:var(--white-40); margin-top:2px;">How do you verify identity?</div>
+        </div>
+        <div class="card" style="padding:14px 20px; text-align:center;">
+          <div style="font-size:24px; margin-bottom:6px;">🏛️</div>
+          <div style="font-size:13px; font-weight:700;">Trust</div>
+          <div style="font-size:12px; color:var(--white-40); margin-top:2px;">How do you establish trust?</div>
+        </div>
+      </div>
+      <div class="highlight gold-hl" style="max-width:620px; text-align:left;">
+        <p style="font-size:13px; color:var(--white-70);">💡 <strong>Hint:</strong> WhatsApp solved this with the Signal Protocol — combining asymmetric key exchange, symmetric encryption, and digital signatures. What would your approach be?</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">32 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 33 — NEXT SESSION PREVIEW
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-content" data-slide="33" data-notes="
+    <p><strong>Guidance:</strong> End on a forward-looking note. Create anticipation for the next session. These topics naturally extend today's foundation.</p>
+    <p><strong>Say:</strong> 'You now have the cryptographic foundation that every security professional builds on. The next level involves applying these concepts in adversarial environments — where attackers are actively trying to break the systems you've just learned to understand.'</p>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">What's Next</span></div>
+    <div class="slide-body" style="gap:32px;">
+      <div style="flex:1;">
+        <div class="tag gold" style="margin-bottom:14px;">Coming Up Next</div>
+        <h2 class="slide-title" style="margin-bottom:18px;">Next Session<br><span style="color:var(--cyan)">Preview</span></h2>
+        <div class="card-grid" style="gap:12px;">
+          <div class="card" style="display:flex; align-items:flex-start; gap:12px; grid-column:span 1;">
+            <span style="font-size:26px; flex-shrink:0;">🔓</span>
+            <div>
+              <div style="font-size:14px; font-weight:700; margin-bottom:4px;">PKI Deep Dive</div>
+              <p style="font-size:12px; color:var(--white-70);">Certificate lifecycle management, revocation, OCSP stapling, and Enterprise PKI architecture.</p>
+            </div>
+          </div>
+          <div class="card" style="display:flex; align-items:flex-start; gap:12px;">
+            <span style="font-size:26px; flex-shrink:0;">🕵️</span>
+            <div>
+              <div style="font-size:14px; font-weight:700; margin-bottom:4px;">Cryptographic Attacks</div>
+              <p style="font-size:12px; color:var(--white-70);">BEAST, POODLE, Heartbleed, padding oracle attacks — and how to defend against them.</p>
+            </div>
+          </div>
+          <div class="card" style="display:flex; align-items:flex-start; gap:12px;">
+            <span style="font-size:26px; flex-shrink:0;">⚛️</span>
+            <div>
+              <div style="font-size:14px; font-weight:700; margin-bottom:4px;">Post-Quantum Cryptography</div>
+              <p style="font-size:12px; color:var(--white-70);">Why quantum computers threaten current encryption and NIST's PQC standardization efforts.</p>
+            </div>
+          </div>
+          <div class="card" style="display:flex; align-items:flex-start; gap:12px;">
+            <span style="font-size:26px; flex-shrink:0;">🔬</span>
+            <div>
+              <div style="font-size:14px; font-weight:700; margin-bottom:4px;">Hands-On Lab: OpenSSL</div>
+              <p style="font-size:12px; color:var(--white-70);">Generate RSA keys, create CSRs, sign certificates, and build your own mini-CA using the command line.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:0.6; display:flex; flex-direction:column; gap:14px; justify-content:center;">
+        <div class="highlight">
+          <div style="font-size:12px; color:var(--cyan); font-weight:700; margin-bottom:8px; letter-spacing:1px;">📚 PREP FOR NEXT SESSION</div>
+          <ul class="feature-list" style="font-size:13px;">
+            <li><span class="bullet">→</span>Install OpenSSL on your machine</li>
+            <li><span class="bullet">→</span>Read about the Heartbleed vulnerability</li>
+            <li><span class="bullet">→</span>Explore your OS's certificate trust store</li>
+          </ul>
+        </div>
+        <div class="highlight gold-hl">
+          <div style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;">🌐 Optional Reading</div>
+          <p style="font-size:12px; color:var(--white-70);">Cloudflare's TLS 1.3 blog post and Google's Certificate Transparency announcement — both linked in your course materials.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">33 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 34 — Q&A
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-slide="34" data-notes="
+    <p><strong>Guidance:</strong> Open the floor for 5–7 minutes. Use the prompt questions if it's quiet.</p>
+    <p><strong>Prompt Questions if needed:</strong></p>
+    <ul>
+      <li>'Have you ever noticed your browser showing a certificate warning? What did you do?'</li>
+      <li>'If you were a hacker trying to get someone's HTTPS traffic, what would be your attack approach?'</li>
+      <li>'Why do you think 90-day certificate validity is becoming the standard? (Let's Encrypt default)'</li>
+      <li>'Can you think of any everyday situation where you use cryptography without realizing it?'</li>
+    </ul>
+    <p><strong>Common Questions to Prepare For:</strong></p>
+    <ul>
+      <li>Q: 'If someone gets my public key, can they decrypt my messages?' A: NO — public key only encrypts, PRIVATE key decrypts. That's the magic of asymmetric crypto.</li>
+      <li>Q: 'Can HTTPS be hacked?' A: The protocol itself is very hard to break — most attacks target implementation flaws, stolen certificates, or social engineering (phishing), not the crypto itself.</li>
+      <li>Q: 'What about quantum computing?' A: Shor's algorithm could theoretically break RSA. NIST finalized PQC standards in 2024 — lattice-based cryptography (CRYSTALS-Kyber) is the future.</li>
+    </ul>
+  ">
+    <div class="slide-header"><span class="logo-text">DECI</span><span class="session-tag">Discussion</span></div>
+    <div class="slide-body center" style="flex-direction:column; gap:24px;">
+      <div style="font-size:80px;">💬</div>
+      <h1 class="section-title" style="font-size:52px;">Questions &<br><span style="color:var(--cyan)">Discussion</span></h1>
+      <p class="slide-subtitle" style="max-width:580px;">Ask anything about cryptography, HTTPS, digital certificates, or how any of today's concepts apply to your own projects and career.</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+        <span class="badge">🔐 Encryption</span>
+        <span class="badge gold-b">🔢 Hashing</span>
+        <span class="badge green-b">✍️ Signatures</span>
+        <span class="badge">🔒 HTTPS</span>
+        <span class="badge gold-b">🏛️ Certificates</span>
+        <span class="badge green-b">🛡 Security</span>
+      </div>
+    </div>
+    <div class="slide-footer"><span>© DECI Cybersecurity Program</span><span class="slide-num">34 / 35</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 35 — CLOSING / THANK YOU
+  ══════════════════════════════════════════════ -->
+  <div class="slide slide-cover" data-slide="35" data-notes="
+    <p><strong>Closing Guidance:</strong> End on an inspiring note. Remind learners of the magnitude of what they've learned.</p>
+    <p><strong>Say:</strong> 'Every single secure connection on the internet — from banking to healthcare to government — relies on the exact mechanisms you now understand. You're no longer just users of the system. You understand how it works. That's the foundation of becoming a cybersecurity professional.'</p>
+    <p><strong>Call to Action:</strong> 'This week: inspect every HTTPS cert you come across. Download something and verify its hash. Look at a code-signing warning and understand what it means. See cryptography everywhere — because it IS everywhere.'</p>
+  ">
+    <div class="slide-header">
+      <span class="logo-text">DECI</span>
+      <span class="session-tag">Advanced Cryptography · Session Complete</span>
+    </div>
+    <div class="slide-body center" style="flex-direction:column; gap:20px;">
+      <div style="font-size:72px; margin-bottom:4px;">🔐</div>
+      <div class="tag">Session Complete</div>
+      <h1 class="cover-title" style="max-width:700px; text-align:center;">You Now Understand <span style="color:var(--cyan)">How Trust Works</span> on the Internet</h1>
+      <p class="slide-subtitle" style="max-width:560px; text-align:center;">From encryption to hashing, signatures to certificate chains — the invisible cryptographic architecture protecting billions of connections every second.</p>
+      <div style="margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+        <span class="badge">🔐 Encryption</span>
+        <span class="badge gold-b">🔢 Hashing</span>
+        <span class="badge green-b">✍️ Digital Signatures</span>
+        <span class="badge">🔒 TLS/HTTPS</span>
+        <span class="badge gold-b">🏛️ Certificate Trust Chains</span>
+      </div>
+      <p style="font-size:14px; color:var(--white-40); margin-top:20px;">DECI Cybersecurity Program · Advanced Cryptography for System Protection</p>
+    </div>
+    <div class="slide-footer">
+      <span>© DECI Cybersecurity Program</span>
+      <span class="slide-num">35 / 35</span>
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+<!-- Controls -->
+<div id="controls">
+  <button id="prev-btn">← Previous</button>
+  <span id="slide-indicator">Slide 1 / 35</span>
+  <button id="next-btn">Next →</button>
+  <button id="notes-toggle">📝 Toggle Notes</button>
+</div>
+
+<!-- Notes panel -->
+<div id="notes-panel">
+  <h4>📋 Presenter Notes</h4>
+  <div id="notes-content"></div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let current = 0;
+  let notesVisible = false;
+
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    document.getElementById('slide-indicator').textContent = `Slide ${current + 1} / ${slides.length}`;
+    if (notesVisible) updateNotes();
+  }
+
+  function updateNotes() {
+    const noteContent = slides[current].getAttribute('data-notes') || '<p>No notes for this slide.</p>';
+    document.getElementById('notes-content').innerHTML = noteContent;
+  }
+
+  document.getElementById('prev-btn').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('next-btn').addEventListener('click', () => showSlide(current + 1));
+
+  document.getElementById('notes-toggle').addEventListener('click', () => {
+    notesVisible = !notesVisible;
+    const panel = document.getElementById('notes-panel');
+    panel.classList.toggle('visible', notesVisible);
+    if (notesVisible) updateNotes();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault(); showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); showSlide(current - 1);
+    } else if (e.key === 'n' || e.key === 'N') {
+      document.getElementById('notes-toggle').click();
+    }
+  });
+</script>
+</body>
+</html>
